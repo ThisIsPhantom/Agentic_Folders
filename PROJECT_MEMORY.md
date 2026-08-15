@@ -2,7 +2,7 @@
 
 ## Last Verified
 
-2026-08-15 - The complete public kit and read-only cross-platform CI were verified locally with 80 tests; this release candidate has not been published.
+2026-08-15 - The complete public kit was verified locally with 80 tests and published through the GitHub connector to the public `main` branch.
 
 ## Project Overview
 
@@ -20,8 +20,8 @@ Agentic Folders is a provider-neutral reference kit that teaches AI agents how t
 - `README.md`, `IMPLEMENT_WITH_AI.md`, `QUICKSTART.de.md`, and seven focused English guides provide the complete human and agent documentation surface.
 - `.github/workflows/validate.yml` runs the test suite and validator with Python 3.11 on current Ubuntu and Windows runners using read-only repository permissions and no secrets.
 - The implementation plan is `docs/superpowers/plans/2026-08-15-agentic-folders-public-kit.md`.
-- The local tree is a verified release candidate; no remote publication has occurred.
-- No private workspace files or personal project data are source material for publication.
+- The kit is published at [ThisIsPhantom/Agentic_Folders](https://github.com/ThisIsPhantom/Agentic_Folders); connector verification confirmed that the repository is public, unarchived, and uses `main` as its default branch.
+- All 59 remote file blob SHAs matched the locally verified files, and no private workspace files or personal project data were published.
 
 ## Architecture and Key Paths
 
@@ -53,6 +53,7 @@ Agentic Folders is a provider-neutral reference kit that teaches AI agents how t
 - 2026-08-15: `validate_content` and `validate_markdown_links` returned zero findings for `templates/` and `examples/fictional-workspace/`.
 - 2026-08-15: `python -m validator` passed the complete repository with exit code 0.
 - 2026-08-15: the tracked-file release scan returned zero UTF-8, BOM, link, secret, private-key, user-path, real-email, nested-Git, or unfinished-prose findings.
+- 2026-08-15: GitHub connector verification confirmed the public, unarchived repository with default branch `main`; all 59 remote file blob SHAs matched the locally verified files.
 
 ## Decisions
 
@@ -73,7 +74,7 @@ Agentic Folders is a provider-neutral reference kit that teaches AI agents how t
 - CI has read-only repository permissions, uses no secrets, and performs no deployment, release, package publication, or upload.
 - The final required-file contract includes `.github/workflows/validate.yml`.
 - For an authorized publication to an empty remote, the connector must first create a minimal parent commit before constructing and non-force publishing the complete verified tree; remote identity and state must be reverified at each boundary.
-- Publication will target the public `main` branch only after full local validation.
+- The repository is published on public `main`; every later publication still requires local validation, explicit authorization, and remote tree verification.
 
 ## Known Pitfalls
 
@@ -82,11 +83,11 @@ Agentic Folders is a provider-neutral reference kit that teaches AI agents how t
 - The implementation prompt must require an environment audit and user approval before risky or external actions.
 - Registry paths that differ only by slash direction or case collide by design; Windows device names and trailing dots or spaces are non-portable.
 - Symlink-specific tests may skip on Windows hosts where the process lacks symlink creation rights; the validator still uses resolved containment rather than string-prefix checks.
-- A locally verified release candidate is not proof of remote publication; an empty remote requires the explicitly authorized connector bootstrap sequence before tree equality can be verified.
+- Local verification alone is not proof of publication; this repository is published and was independently connector-verified, while future releases still require remote state and tree verification.
 
 ## Open Issues and Risks
 
-- Public remote verification and publication remain outstanding and require explicit authorization.
+- No release-blocking issue is recorded; later publication changes require explicit authorization and repeated connector verification.
 
 ## Recent Material Changes
 
@@ -100,3 +101,4 @@ Agentic Folders is a provider-neutral reference kit that teaches AI agents how t
 - 2026-08-15: Added neutral templates and the self-consistent Example Labs fictional workspace.
 - 2026-08-15: Added canonical documentation, the German quickstart, and the provider-neutral AI implementation contract.
 - 2026-08-15: Added read-only cross-platform CI and completed local release-candidate verification.
+- 2026-08-15: Published the complete kit through the GitHub connector to the public `main` branch and verified all 59 remote file blobs against the local files without publishing private workspace or project data.
