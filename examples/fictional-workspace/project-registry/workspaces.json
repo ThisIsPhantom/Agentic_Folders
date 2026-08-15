@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "projects": [
+    {
+      "id": "sample-app",
+      "kind": "code",
+      "repository": "git.example.invalid/example-labs/sample-app",
+      "cloneUrl": "https://git.example.invalid/example-labs/sample-app.git",
+      "localDirectory": "sample-app",
+      "aliases": [
+        "sample app",
+        "demo application"
+      ],
+      "workspaceContext": "project-registry/projects/sample-app/CONTEXT.md",
+      "domainContexts": [
+        "domains/example-labs/CONTEXT.md"
+      ],
+      "archivePath": null
+    },
+    {
+      "id": "field-notes",
+      "kind": "non-code",
+      "syncedPath": "projects/field-notes",
+      "aliases": [
+        "field notes",
+        "trip notes"
+      ],
+      "workspaceContext": "projects/field-notes/CONTEXT.md",
+      "domainContexts": [
+        "domains/personal/CONTEXT.md"
+      ],
+      "archivePath": null
+    }
+  ]
+}

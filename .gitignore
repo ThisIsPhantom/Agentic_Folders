@@ -1,0 +1,16 @@
+.worktrees/
+.superpowers/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.coverage
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+validation-report.json

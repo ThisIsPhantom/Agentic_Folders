@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentic-folders.example.invalid/schemas/workspaces.schema.json",
+  "title": "Agentic Folders workspace registry",
+  "type": "object",
+  "required": [
+    "version",
+    "projects"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "projects": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/project"
+      }
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "aliases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "kind": {
+          "enum": [
+            "code",
+            "non-code"
+          ]
+        },
+        "repository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cloneUrl": {
+          "type": "string",
+          "minLength": 1
+        },
+        "localDirectory": {
+          "$ref": "#/$defs/path"
+        },
+        "syncedPath": {
+          "$ref": "#/$defs/path"
+        },
+        "aliases": {
+          "$ref": "#/$defs/aliases"
+        },
+        "workspaceContext": {
+          "$ref": "#/$defs/path"
+        },
+        "domainContexts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/path"
+          }
+        },
+        "archivePath": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/path"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "kind": {
+              "const": "code"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "repository",
+            "cloneUrl",
+            "localDirectory",
+            "aliases",
+            "workspaceContext",
+            "domainContexts",
+            "archivePath"
+          ],
+          "not": {
+            "required": [
+              "syncedPath"
+            ]
+          }
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "non-code"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "syncedPath",
+            "aliases",
+            "workspaceContext",
+            "domainContexts",
+            "archivePath"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "repository"
+                ]
+              },
+              {
+                "required": [
+                  "cloneUrl"
+                ]
+              },
+              {
+                "required": [
+                  "localDirectory"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
