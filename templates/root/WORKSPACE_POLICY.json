@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "active": false,
+  "projectCreation": {
+    "approvedRootIds": ["sync-projects"],
+    "autoCreateInsideApprovedRoots": false,
+    "requireApprovalWhenAmbiguous": true
+  },
+  "git": {
+    "readRegisteredRemotes": false,
+    "fetchRegisteredRepositories": false,
+    "cloneRegisteredRepositories": false,
+    "createLocalTaskBranches": false,
+    "createLocalTaskWorktrees": false,
+    "commitLocalTaskBranches": false,
+    "pushBeforeReviewApproval": false,
+    "requireApprovalBeforeIntegration": true,
+    "defaultIntegrationMode": "pull_request",
+    "deleteRemoteTaskBranchAfterIntegration": false,
+    "allowForceOperations": false
+  },
+  "skills": {
+    "canonicalProjectId": "skill-library",
+    "localRootId": "local-skills",
+    "autoCreateDraftsFromExplicitRequests": false,
+    "autoInstallActiveRevisions": false,
+    "allowImplicitInvocation": false,
+    "requireApprovalBeforeActivation": true,
+    "allowReviewedScripts": false
+  }
+}

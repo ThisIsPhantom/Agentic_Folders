@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "roots": {
+    "sync-projects": "<SYNC_PROJECTS_ROOT>",
+    "local-clones": "<LOCAL_CLONE_ROOT>",
+    "local-tasks": "<LOCAL_TASK_ROOT>",
+    "local-runtime": "<LOCAL_RUNTIME_ROOT>",
+    "local-skills": "<LOCAL_CODEX_SKILL_ROOT>"
+  }
+}

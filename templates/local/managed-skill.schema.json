@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentic-folders.example.invalid/schemas/managed-skill.schema.json",
+  "title": "Agentic Folders managed Skill marker",
+  "type": "object",
+  "required": ["version", "manager", "skillId", "canonicalRevision", "treeDigest", "previousManagedDigest"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"const": 1},
+    "manager": {"const": "agentic-folders"},
+    "skillId": {"type": "string", "maxLength": 63, "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"},
+    "canonicalRevision": {
+      "$ref": "#/$defs/revisionId",
+      "description": "Template variable <CANONICAL_REVISION>: exact content-derived active revision ID."
+    },
+    "treeDigest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Template variable <TREE_DIGEST>: exact lowercase SHA-256 canonical tree digest."
+    },
+    "previousManagedDigest": {"oneOf": [{"type": "string", "pattern": "^[0-9a-f]{64}$"}, {"type": "null"}]}
+  },
+  "$defs": {
+    "revisionId": {
+      "type": "string",
+      "pattern": "^(?!0000)(?:(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:[02468][048]|[13579][26])00)0229|[0-9]{4}(?:(?:0[13578]|1[02])(?:0[1-9]|[12][0-9]|3[01])|(?:0[469]|11)(?:0[1-9]|[12][0-9]|30)|02(?:0[1-9]|1[0-9]|2[0-8])))-[0-9a-f]{12}$"
+    }
+  }
+}

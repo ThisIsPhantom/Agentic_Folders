@@ -2,6 +2,8 @@
 
 Build a selective, file-backed context system that stays understandable, portable, and safe across AI tools and computers.
 
+Already installed? Start each substantive task with the canonical [daily operating contract](OPERATE_WITH_AI.md). Use the separate [installation contract](IMPLEMENT_WITH_AI.md) only to install, migrate, or bootstrap a computer.
+
 ## Why agentic folders?
 
 AI-assisted work becomes unreliable when every conversation must rediscover the same project names, boundaries, and commands. Agentic Folders keeps durable routing knowledge in small Markdown and JSON files, loads only the context relevant to a request, and leaves live project truth with the project that owns it.
@@ -14,18 +16,18 @@ Four routing layers connect three storage planes. The [architecture guide](docs/
 
 ```mermaid
 flowchart TD
-    L0["Layer 0: permanent operating contract"] --> L1["Layer 1: root router"]
+    L0["Layer 0: permanent rules and active reviewed Skills"] --> L1["Layer 1: root router"]
     L1 --> L2["Layer 2: domain and project routers"]
     L2 --> L3["Layer 3: repository-local truth"]
     L0 --> CP["Control plane: synchronized context"]
     L1 --> CP
     L2 --> CP
-    L3 --> LD["Local data plane: active worktrees"]
+    L3 --> LD["Local data plane: active worktrees and managed Skill copies"]
     CP -. "stable IDs and registry mappings" .-> LD
     LD <--> RH["Remote history plane: canonical Git history"]
 ```
 
-The Control plane synchronizes non-secret policy, routing, and durable context. The Local data plane holds active Git worktrees and machine-specific runtime state. The Remote history plane transports canonical Git history between independently bootstrapped worktrees.
+The Control plane synchronizes non-secret Policy, routing, durable context, and canonical reviewed Skill revisions. The Local data plane holds active Git worktrees, task/runtime state, and generated native Skill installations. The Remote history plane transports canonical Git history between independently bootstrapped worktrees.
 
 ## Five-minute start
 
@@ -43,12 +45,26 @@ The Control plane synchronizes non-secret policy, routing, and durable context. 
 3. Check destinations, project classifications, exclusions, and requested external actions.
 4. Approve only the exact writes and external operations you intend.
 
+### Choose the right workflow
+
+| Need | Start here |
+|---|---|
+| Install or migrate | [Implementation contract](IMPLEMENT_WITH_AI.md) |
+| Daily use | [Operating contract](OPERATE_WITH_AI.md) |
+| Existing non-code project | Resolve its synchronized project folder through the operating contract |
+| Existing code project | Follow the [code-project workflow](docs/code-project-workflow.md) |
+| New project | Use the operating contract's preview-first evaluation; do not create a duplicate |
+| Remote integration | Use the review gate in the [task lifecycle](docs/task-lifecycle.md) |
+| Skill Library | Use the canonical [Skill Library guide](docs/skill-library.md) |
+
 ## What the kit creates
 
 - Root operating rules and a compact request router based on [root templates](templates/root/CONTEXT.md).
+- An inactive public Workspace Policy plus five machine-root mappings for synchronized projects, clones, task worktrees, runtime state, and managed native Skills.
 - Focused domain and project leaf contexts described in [routing and context](docs/routing-and-context.md).
-- A versioned [workspace manifest example](templates/registry/workspaces.example.json) that maps stable code-project IDs to machine-local worktrees.
+- Versioned V1 and [V2 workspace manifest examples](templates/registry/workspaces-v2.example.json) that map stable project IDs without embedding machine paths.
 - Repository-local rules and memory for code projects, while suitable non-code work can remain synchronized without Git.
+- One synchronized `skill-library` project for reviewed immutable revisions; local installations are generated managed copies, not canonical source.
 - A repeatable [multi-computer workflow](docs/multi-computer-workflow.md) and an additive [migration safety process](docs/migration-safety.md).
 - Standard-library validation with outcome guidance in [troubleshooting](docs/troubleshooting.md).
 
@@ -64,13 +80,17 @@ Access to a filesystem, browser, Git host, or automation tool is a capability, n
 |---|---|
 | Context layers, storage planes, and ownership | [Architecture](docs/architecture.md) |
 | Environment-neutral setup and template variables | [Implementation guide](docs/implementation-guide.md) |
+| Daily project selection and work | [Operating contract](OPERATE_WITH_AI.md) |
+| Task states, review evidence, and integration approval | [Task lifecycle](docs/task-lifecycle.md) |
+| Git task preparation, integration, and cleanup | [Code-project workflow](docs/code-project-workflow.md) |
+| Reviewed Skill lifecycle and managed installation | [Skill Library](docs/skill-library.md) |
 | Stable IDs, selective loading, and memory | [Routing and context](docs/routing-and-context.md) |
 | Independent worktrees on multiple computers | [Multi-computer workflow](docs/multi-computer-workflow.md) |
 | Inventory, additive migration, and rollback evidence | [Migration safety](docs/migration-safety.md) |
 | Permissions, privacy, Git hosting, and prohibited actions | [Security boundaries](docs/security-boundaries.md) |
 | Outcome categories and safe recovery | [Troubleshooting](docs/troubleshooting.md) |
 
-The [fictional workspace](examples/fictional-workspace/CONTEXT.md) shows one code project and one non-code project without using real identities or machine paths.
+The [fictional workspace](examples/fictional-workspace/CONTEXT.md) shows six projects: two registered code projects, two synchronized non-code projects, one local-only code project, and the single Skill Library system project, all without real identities or machine paths.
 
 ## Validation
 

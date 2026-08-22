@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentic-folders.example.invalid/schemas/skill.schema.json",
+  "title": "Agentic Folders Skill metadata",
+  "type": "object",
+  "required": ["version", "id", "displayName", "status", "invocationMode", "allowReviewedScripts", "activeRevision", "reviewRevision"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"const": 1},
+    "id": {"type": "string", "maxLength": 63, "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"},
+    "displayName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?!\\s)(?!.*\\s$)[^\\x00-\\x1F\\x7F]+$"
+    },
+    "status": {"enum": ["draft", "active", "retired"]},
+    "invocationMode": {"enum": ["automatic", "explicit-only"]},
+    "allowReviewedScripts": {"type": "boolean"},
+    "activeRevision": {"$ref": "#/$defs/revisionPointer"},
+    "reviewRevision": {"$ref": "#/$defs/revisionPointer"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "draft"}}},
+      "then": {"properties": {"activeRevision": {"type": "null"}, "reviewRevision": {"$ref": "#/$defs/revisionId"}}}
+    },
+    {
+      "if": {"properties": {"status": {"const": "active"}}},
+      "then": {"properties": {"activeRevision": {"$ref": "#/$defs/revisionId"}}}
+    }
+  ],
+  "$defs": {
+    "revisionId": {
+      "type": "string",
+      "pattern": "^(?!0000)(?:(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:[02468][048]|[13579][26])00)0229|[0-9]{4}(?:(?:0[13578]|1[02])(?:0[1-9]|[12][0-9]|3[01])|(?:0[469]|11)(?:0[1-9]|[12][0-9]|30)|02(?:0[1-9]|1[0-9]|2[0-8])))-[0-9a-f]{12}$"
+    },
+    "revisionPointer": {"oneOf": [{"$ref": "#/$defs/revisionId"}, {"type": "null"}]}
+  }
+}

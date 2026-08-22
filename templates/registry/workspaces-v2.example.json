@@ -1,0 +1,83 @@
+{
+  "version": 2,
+  "projects": [
+    {
+      "id": "sample-app",
+      "name": "Sample Application",
+      "kind": "code",
+      "aliases": ["sample app", "demo application"],
+      "workspaceContext": "project-registry/projects/sample-app/CONTEXT.md",
+      "domainContexts": ["domains/example-labs/CONTEXT.md"],
+      "status": "active",
+      "archivePath": null,
+      "repository": "git.example.invalid/example-labs/sample-app",
+      "cloneUrl": "https://git.example.invalid/example-labs/sample-app.git",
+      "localDirectory": "sample-app",
+      "defaultBranch": "main",
+      "integrationMode": "pull_request",
+      "dependsOn": ["shared-api"],
+      "relatedTo": ["field-notes"]
+    },
+    {
+      "id": "shared-api",
+      "name": "Shared API",
+      "kind": "code",
+      "aliases": ["shared api", "service interface"],
+      "workspaceContext": "project-registry/projects/shared-api/CONTEXT.md",
+      "domainContexts": [],
+      "status": "active",
+      "archivePath": null,
+      "repository": "git.example.invalid/example-labs/shared-api",
+      "cloneUrl": "https://git.example.invalid/example-labs/shared-api.git",
+      "localDirectory": "shared-api",
+      "defaultBranch": "main",
+      "integrationMode": "pull_request"
+    },
+    {
+      "id": "field-notes",
+      "name": "Field Notes",
+      "kind": "non-code",
+      "aliases": ["field notes", "trip notes"],
+      "workspaceContext": "projects/field-notes/CONTEXT.md",
+      "domainContexts": ["domains/personal/CONTEXT.md"],
+      "status": "active",
+      "archivePath": null,
+      "syncedPath": "projects/field-notes"
+    },
+    {
+      "id": "travel-notes",
+      "name": "Travel Notes",
+      "kind": "non-code",
+      "aliases": ["travel notes", "journey journal"],
+      "workspaceContext": "projects/travel-notes/CONTEXT.md",
+      "domainContexts": [],
+      "status": "active",
+      "archivePath": null,
+      "syncedPath": "projects/travel-notes"
+    },
+    {
+      "id": "pocket-tool",
+      "name": "Pocket Tool",
+      "kind": "code",
+      "aliases": ["pocket tool", "offline utility"],
+      "workspaceContext": "project-registry/projects/pocket-tool/CONTEXT.md",
+      "domainContexts": [],
+      "status": "local-only",
+      "archivePath": null,
+      "localDirectory": "pocket-tool",
+      "defaultBranch": "main",
+      "integrationMode": "pull_request"
+    },
+    {
+      "id": "skill-library",
+      "name": "Skill Library",
+      "kind": "non-code",
+      "aliases": ["skill library", "reusable skills"],
+      "workspaceContext": "projects/skill-library/CONTEXT.md",
+      "domainContexts": [],
+      "status": "active",
+      "archivePath": null,
+      "syncedPath": "projects/skill-library"
+    }
+  ]
+}
