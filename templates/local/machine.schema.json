@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentic-folders.example.invalid/schemas/machine.schema.json",
+  "title": "Agentic Folders machine-local roots",
+  "type": "object",
+  "required": ["version", "roots"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"const": 1},
+    "roots": {
+      "type": "object",
+      "required": ["sync-projects", "local-clones", "local-tasks", "local-runtime", "local-skills"],
+      "additionalProperties": false,
+      "properties": {
+        "sync-projects": {
+          "$ref": "#/$defs/absolutePath",
+          "description": "Template variable <SYNC_PROJECTS_ROOT>: absolute synchronized project root."
+        },
+        "local-clones": {
+          "$ref": "#/$defs/absolutePath",
+          "description": "Template variable <LOCAL_CLONE_ROOT>: absolute machine-local clone root."
+        },
+        "local-tasks": {
+          "$ref": "#/$defs/absolutePath",
+          "description": "Template variable <LOCAL_TASK_ROOT>: absolute machine-local task-worktree root."
+        },
+        "local-runtime": {
+          "$ref": "#/$defs/absolutePath",
+          "description": "Template variable <LOCAL_RUNTIME_ROOT>: absolute machine-local runtime root."
+        },
+        "local-skills": {
+          "$ref": "#/$defs/absolutePath",
+          "description": "Template variable <LOCAL_CODEX_SKILL_ROOT>: absolute machine-local managed Skill root."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "absolutePath": {"type": "string", "minLength": 2, "pattern": "^(?:[A-Za-z]:[\\\\/]|/).+"}
+  }
+}

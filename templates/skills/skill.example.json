@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "id": "example-skill",
+  "displayName": "Example Skill",
+  "status": "draft",
+  "invocationMode": "automatic",
+  "allowReviewedScripts": false,
+  "activeRevision": null,
+  "reviewRevision": "20260822-0123456789ab"
+}

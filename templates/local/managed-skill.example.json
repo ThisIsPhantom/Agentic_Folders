@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "manager": "agentic-folders",
+  "skillId": "example-skill",
+  "canonicalRevision": "<CANONICAL_REVISION>",
+  "treeDigest": "<TREE_DIGEST>",
+  "previousManagedDigest": null
+}

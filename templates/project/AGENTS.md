@@ -4,6 +4,7 @@
 
 - `<PROJECT_ID>`: stable project identifier.
 - `<PROJECT_NAME>`: human-readable project name.
+- `<DEFAULT_BRANCH>`: configured Default Branch.
 
 ## Deployable body
 
@@ -13,13 +14,24 @@ Stable project ID: `<PROJECT_ID>`
 
 ## Repository-local truth
 
-Read repository rules, `PROJECT_MEMORY.md`, current Git state, and relevant source,
-configuration, tests, and documentation before changing files.
+Read applicable repository rules, `PROJECT_MEMORY.md`, current Git and task
+evidence, and relevant source, configuration, tests, specifications, plans, and
+documentation before changing files.
 
-Keep the active `.git` directory and worktree in the machine-local data plane,
-never in the synchronized control plane. Preserve unrelated and uncommitted work.
+## Git boundaries
 
-## Verification
+- Keep the active `.git` directory and worktree in the machine-local data plane,
+  never in the synchronized control plane.
+- Never work on the configured Default Branch `<DEFAULT_BRANCH>`; use one isolated
+  task branch and one isolated task worktree from the verified Remote basis.
+- Preserve unrelated, dirty, ahead, divergent, and unpublished work.
+- No remote mutation before concrete Task Authorization for the frozen reviewed
+  diff and integration plan.
+- Never force-push, rewrite history, or perform hidden cleanup.
 
-Run repository-defined tests, linting, type checks, formatting, and builds that
-apply. Inspect the final diff and status, then report exact results and open risks.
+## Implementation and verification
+
+Use focused failing tests before implementation, then run relevant regression,
+lint, type, format, build, and validator checks. Inspect final diff and status,
+commit only task changes locally when effective Workspace Policy permits
+`commitLocalTaskBranches`, and report exact outcomes.

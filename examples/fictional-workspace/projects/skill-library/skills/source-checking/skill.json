@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "id": "source-checking",
+  "displayName": "Source Checking",
+  "status": "active",
+  "invocationMode": "automatic",
+  "allowReviewedScripts": false,
+  "activeRevision": "20260822-42efce256102",
+  "reviewRevision": null
+}

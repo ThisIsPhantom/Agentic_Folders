@@ -2,151 +2,184 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://agentic-folders.example.invalid/schemas/workspaces.schema.json",
   "title": "Agentic Folders workspace registry",
-  "type": "object",
-  "required": [
-    "version",
-    "projects"
-  ],
-  "additionalProperties": false,
-  "properties": {
-    "version": {
-      "const": 1
+  "oneOf": [
+    {
+      "type": "object",
+      "required": ["version", "projects"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"const": 1},
+        "projects": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {"$ref": "#/$defs/v1CodeProject"},
+              {"$ref": "#/$defs/v1NonCodeProject"}
+            ]
+          }
+        }
+      }
     },
-    "projects": {
-      "type": "array",
-      "minItems": 1,
-      "items": {
-        "$ref": "#/$defs/project"
+    {
+      "type": "object",
+      "required": ["version", "projects"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"const": 2},
+        "projects": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {"$ref": "#/$defs/v2CodeProject"},
+              {"$ref": "#/$defs/v2NonCodeProject"}
+            ]
+          }
+        }
       }
     }
-  },
+  ],
   "$defs": {
-    "identifier": {
+    "v1Identifier": {
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
     },
-    "path": {
+    "stableId": {
       "type": "string",
-      "minLength": 1
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "portablePath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?![A-Za-z]:)(?![\\\\/])(?!.*(?:^|[\\\\/])\\.\\.(?:[\\\\/]|$)).+$"
+    },
+    "localDirectory": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^\\\\/]+$"
     },
     "aliases": {
       "type": "array",
       "minItems": 1,
-      "items": {
-        "type": "string",
-        "minLength": 1
-      }
+      "items": {"type": "string", "minLength": 1}
     },
-    "project": {
+    "domainContexts": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/portablePath"}
+    },
+    "relations": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/stableId"}
+    },
+    "repository": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9.-]*/[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "cloneUrl": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?:https://|ssh://|[A-Za-z0-9._-]+@).+\\.git$"
+    },
+    "defaultBranch": {
+      "type": "string",
+      "minLength": 1
+    },
+    "v1CodeProject": {
       "type": "object",
       "additionalProperties": false,
+      "required": [
+        "id", "kind", "repository", "cloneUrl", "localDirectory", "aliases",
+        "workspaceContext", "domainContexts", "archivePath"
+      ],
       "properties": {
-        "id": {
-          "$ref": "#/$defs/identifier"
-        },
-        "kind": {
-          "enum": [
-            "code",
-            "non-code"
-          ]
-        },
-        "repository": {
-          "type": "string",
-          "minLength": 1
-        },
-        "cloneUrl": {
-          "type": "string",
-          "minLength": 1
-        },
-        "localDirectory": {
-          "$ref": "#/$defs/path"
-        },
-        "syncedPath": {
-          "$ref": "#/$defs/path"
-        },
-        "aliases": {
-          "$ref": "#/$defs/aliases"
-        },
-        "workspaceContext": {
-          "$ref": "#/$defs/path"
-        },
-        "domainContexts": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/path"
-          }
-        },
-        "archivePath": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/path"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
+        "id": {"$ref": "#/$defs/v1Identifier"},
+        "kind": {"const": "code"},
+        "repository": {"$ref": "#/$defs/repository"},
+        "cloneUrl": {"$ref": "#/$defs/cloneUrl"},
+        "localDirectory": {"$ref": "#/$defs/localDirectory"},
+        "aliases": {"$ref": "#/$defs/aliases"},
+        "workspaceContext": {"$ref": "#/$defs/portablePath"},
+        "domainContexts": {"$ref": "#/$defs/domainContexts"},
+        "archivePath": {"oneOf": [{"$ref": "#/$defs/portablePath"}, {"type": "null"}]}
+      }
+    },
+    "v1NonCodeProject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "kind", "syncedPath", "aliases", "workspaceContext",
+        "domainContexts", "archivePath"
+      ],
+      "properties": {
+        "id": {"$ref": "#/$defs/v1Identifier"},
+        "kind": {"const": "non-code"},
+        "syncedPath": {"$ref": "#/$defs/portablePath"},
+        "aliases": {"$ref": "#/$defs/aliases"},
+        "workspaceContext": {"$ref": "#/$defs/portablePath"},
+        "domainContexts": {"$ref": "#/$defs/domainContexts"},
+        "archivePath": {"oneOf": [{"$ref": "#/$defs/portablePath"}, {"type": "null"}]}
+      }
+    },
+    "v2CodeProject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "name", "kind", "aliases", "workspaceContext", "domainContexts",
+        "status", "localDirectory", "defaultBranch", "integrationMode"
+      ],
+      "properties": {
+        "id": {"$ref": "#/$defs/stableId"},
+        "name": {"type": "string", "minLength": 1},
+        "kind": {"const": "code"},
+        "aliases": {"$ref": "#/$defs/aliases"},
+        "workspaceContext": {"$ref": "#/$defs/portablePath"},
+        "domainContexts": {"$ref": "#/$defs/domainContexts"},
+        "status": {"enum": ["active", "paused", "archived", "local-only"]},
+        "archivePath": {"oneOf": [{"$ref": "#/$defs/portablePath"}, {"type": "null"}]},
+        "dependsOn": {"$ref": "#/$defs/relations"},
+        "relatedTo": {"$ref": "#/$defs/relations"},
+        "repository": {"$ref": "#/$defs/repository"},
+        "cloneUrl": {"$ref": "#/$defs/cloneUrl"},
+        "localDirectory": {"$ref": "#/$defs/localDirectory"},
+        "defaultBranch": {"$ref": "#/$defs/defaultBranch"},
+        "integrationMode": {"enum": ["pull_request", "direct_merge"]}
       },
-      "oneOf": [
+      "allOf": [
         {
-          "properties": {
-            "kind": {
-              "const": "code"
-            }
-          },
-          "required": [
-            "id",
-            "kind",
-            "repository",
-            "cloneUrl",
-            "localDirectory",
-            "aliases",
-            "workspaceContext",
-            "domainContexts",
-            "archivePath"
-          ],
-          "not": {
-            "required": [
-              "syncedPath"
-            ]
-          }
+          "if": {"properties": {"status": {"enum": ["active", "paused", "archived"]}}},
+          "then": {"required": ["repository", "cloneUrl"]}
         },
         {
-          "properties": {
-            "kind": {
-              "const": "non-code"
-            }
-          },
-          "required": [
-            "id",
-            "kind",
-            "syncedPath",
-            "aliases",
-            "workspaceContext",
-            "domainContexts",
-            "archivePath"
-          ],
-          "not": {
-            "anyOf": [
-              {
-                "required": [
-                  "repository"
-                ]
-              },
-              {
-                "required": [
-                  "cloneUrl"
-                ]
-              },
-              {
-                "required": [
-                  "localDirectory"
-                ]
-              }
-            ]
-          }
+          "oneOf": [
+            {"required": ["repository", "cloneUrl"]},
+            {"not": {"anyOf": [{"required": ["repository"]}, {"required": ["cloneUrl"]}]}}
+          ]
         }
       ]
+    },
+    "v2NonCodeProject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "name", "kind", "aliases", "workspaceContext", "domainContexts",
+        "status", "syncedPath"
+      ],
+      "properties": {
+        "id": {"$ref": "#/$defs/stableId"},
+        "name": {"type": "string", "minLength": 1},
+        "kind": {"const": "non-code"},
+        "aliases": {"$ref": "#/$defs/aliases"},
+        "workspaceContext": {"$ref": "#/$defs/portablePath"},
+        "domainContexts": {"$ref": "#/$defs/domainContexts"},
+        "status": {"enum": ["active", "paused", "archived"]},
+        "archivePath": {"oneOf": [{"$ref": "#/$defs/portablePath"}, {"type": "null"}]},
+        "dependsOn": {"$ref": "#/$defs/relations"},
+        "relatedTo": {"$ref": "#/$defs/relations"},
+        "syncedPath": {"$ref": "#/$defs/portablePath"}
+      }
     }
   }
 }

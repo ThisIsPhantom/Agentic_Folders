@@ -2,6 +2,8 @@
 
 You are implementing a selective, file-backed context system for the operator of this machine. Read every file listed under Required reading before taking action. Do not assume that this repository grants filesystem, Git-hosting, browser, or operating-system permissions.
 
+This contract owns installation, additive migration, and first-time computer bootstrap only. After handoff, use [OPERATE_WITH_AI.md](OPERATE_WITH_AI.md) for daily work. Use [docs/skill-library.md](docs/skill-library.md) for the complete Skill lifecycle; do not reproduce either long workflow during installation.
+
 ## Required reading
 
 Read these files before discovery:
@@ -13,9 +15,13 @@ Read these files before discovery:
 - [Migration safety](docs/migration-safety.md)
 - [Security boundaries](docs/security-boundaries.md)
 - [Troubleshooting](docs/troubleshooting.md)
+- [Daily operating contract](OPERATE_WITH_AI.md)
+- [Skill Library](docs/skill-library.md)
 - [Root agent-rules template](templates/root/AGENTS.md)
 - [Root router template](templates/root/CONTEXT.md)
-- [Registry example](templates/registry/workspaces.example.json) and [schema](templates/registry/workspaces.schema.json)
+- [Inactive public Policy](templates/root/WORKSPACE_POLICY.json) and [schema](templates/root/WORKSPACE_POLICY.schema.json)
+- [Machine-root example](templates/local/machine.example.json) and [schema](templates/local/machine.schema.json)
+- [Registry V2 example](templates/registry/workspaces-v2.example.json) and [schema](templates/registry/workspaces.schema.json)
 
 Use the [fictional workspace](examples/fictional-workspace/CONTEXT.md) only to understand structure. Do not treat its names as operator data.
 
@@ -37,7 +43,7 @@ Gather only what is necessary and report sensitive details generically:
 
 - applicable agent rules and existing context or memory files,
 - candidate synchronized roots and their provider boundaries,
-- candidate machine-local clone roots,
+- candidate machine-local clone, task-worktree, runtime, and managed native Skill roots,
 - existing code and non-code projects, stable names, aliases, and ownership,
 - Git repository identity, remotes, branches, status, and uncommitted work,
 - conflicts, duplicate folders, symlinks or reparse points, and inaccessible paths,
@@ -58,7 +64,7 @@ Inspect the available environment without writing. Identify roots, sync boundari
 
 ### 3. Proposal
 
-Present a written proposal containing the synchronized control-plane root, machine-local clone root, stable IDs, aliases, code and non-code classifications, routes, exclusions, intended writes, migration method, verification, and any requested external action. Include a read-only new-project proposal for unmatched work. Wait for explicit operator approval.
+Present a written proposal containing the synchronized control-plane root; all five `sync-projects`, `local-clones`, `local-tasks`, `local-runtime`, and `local-skills` mappings; stable IDs; aliases; code and non-code classifications; routes; exclusions; intended writes; migration method; verification; and any requested external action. Map `local-skills` to `<LOCAL_CODEX_SKILL_ROOT>` outside synchronized roots. Include a read-only new-project proposal for unmatched work. Wait for explicit operator approval.
 
 ### 4. Checkpoint
 
@@ -66,7 +72,7 @@ After proposal approval and before migration or replacement, inventory in-scope 
 
 ### 5. Control-plane creation
 
-Instantiate approved root rules, root routing, domain contexts, project leaves, project memory, and the versioned workspace manifest. Use operator-approved names and portable relative paths. Create only items covered by the approval.
+Instantiate approved root rules, root routing, domain contexts, project leaves, project memory, Workspace Policy, machine mapping, and the versioned workspace Registry. Bootstrap one registered synchronized non-code system project with Stable ID `skill-library`; individual Skills are not Registry projects. Keep the reusable public template as an inactive public Policy until the operator deliberately configures a real Policy. Use operator-approved names and portable relative paths. Create only items covered by the approval.
 
 ### 6. Code-project reconciliation
 
@@ -74,11 +80,11 @@ For each code project, verify repository identity, remote, branch, status, local
 
 ### 7. Loader or entry-point setup
 
-Configure the least invasive supported entry point so the host agent begins at the synchronized root and loads context selectively. Describe any manual host-product step accurately; do not imply unsupported capabilities.
+Configure the least invasive supported entry point so the host agent begins at the synchronized root and loads context selectively. Configure generated managed native Skill installations under `<LOCAL_CODEX_SKILL_ROOT>/<skill-id>/`, separate from the canonical synchronized revisions, without activating or installing a Draft. Describe any manual host-product step accurately; do not imply unsupported capabilities.
 
 ### 8. Verification
 
-Validate required files, strict UTF-8, internal links and fragments, registry semantics, path portability, secret absence, routing scenarios, code/non-code boundaries, and independent-computer bootstrap behavior. Run project-specific checks for every changed code repository.
+Validate required files, strict UTF-8, internal links and fragments, Registry and Policy semantics, all five machine roots, path portability, secret absence, routing scenarios, code/non-code/Skill boundaries, and independent-computer bootstrap behavior. Initial Skill materialization may copy only a validated approved active revision into a managed target; preserve unmanaged targets unchanged. Run project-specific checks for every changed code repository.
 
 ### 9. Handoff
 
@@ -98,6 +104,10 @@ A suitable non-code project has a synchronized folder and context, with no Git b
 
 Route unmatched work into a read-only new-project proposal. Present the proposed stable ID, classification, destination, context path, exclusions, and verification, then obtain approval before creating any folder or context.
 
+### Skill Library bootstrap outcome
+
+The synchronized Registry contains exactly one `skill-library` project. Canonical immutable Skill revisions remain synchronized, while generated managed native Skill installations live under the machine's `local-skills` mapping. Daily research, review, activation, invocation, and rollback follow [docs/skill-library.md](docs/skill-library.md), not this bootstrap contract.
+
 ## Outcome categories
 
 - **Ready:** preflight succeeded and an approved next action can proceed safely.
@@ -112,6 +122,7 @@ Use the [troubleshooting decision table](docs/troubleshooting.md) to choose the 
 - Confirm every generated file uses portable paths and contains no secret or private operator data.
 - Confirm root, domain, and project routes resolve by stable ID and do not duplicate repository truth.
 - Confirm code worktrees are machine-local and non-code projects do not gain an unnecessary Git requirement.
+- Confirm the inactive public Policy, V2 Registry, `skill-library` project, five machine roots, and managed Skill target boundary agree.
 - Run `python -m unittest discover -s tests -v` and `python -m validator` from this kit's repository root.
 - Run applicable repository-specific tests, builds, linters, type checks, and formatters for changed code projects.
 - Inspect final diffs, status, manifest mappings, and preserved checkpoint evidence.

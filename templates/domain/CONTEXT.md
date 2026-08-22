@@ -4,7 +4,6 @@
 
 - `<DOMAIN_ID>`: stable domain identifier.
 - `<DOMAIN_NAME>`: human-readable domain name.
-- `<PROJECT_ID>`: stable child project identifier.
 
 ## Deployable body
 
@@ -14,18 +13,19 @@ Stable domain ID: `<DOMAIN_ID>`
 
 ## Purpose
 
-State the durable purpose of this domain.
+State the durable purpose and boundaries of this domain.
+
+## Routing
+
+Consult the Registry dynamically and resolve one selected project from exact
+identity, name, alias, or unique task context. Never load every project in the
+domain and never duplicate the Registry's mutable child list here. Load a
+dependency only when the task affects a declared shared interface or check.
 
 ## In-scope requests
 
-- List request patterns that belong to this domain.
-
-## Child contexts
-
-| Request | Stable ID | Context |
-|---|---|---|
-| Requests for the child project | `<PROJECT_ID>` | `../../project-registry/projects/<PROJECT_ID>/CONTEXT.md` |
+- List durable request patterns that belong to this domain.
 
 ## Exclusions
 
-List request patterns that must route elsewhere.
+- List request patterns that must route elsewhere or require clarification.

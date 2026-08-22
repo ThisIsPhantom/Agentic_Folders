@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentic-folders.example.invalid/schemas/workspace-policy.schema.json",
+  "title": "Agentic Folders Workspace Policy",
+  "type": "object",
+  "required": ["version", "active", "projectCreation", "git", "skills"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"const": 1},
+    "active": {"type": "boolean"},
+    "projectCreation": {
+      "type": "object",
+      "required": ["approvedRootIds", "autoCreateInsideApprovedRoots", "requireApprovalWhenAmbiguous"],
+      "additionalProperties": false,
+      "properties": {
+        "approvedRootIds": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/rootId"}},
+        "autoCreateInsideApprovedRoots": {"type": "boolean"},
+        "requireApprovalWhenAmbiguous": {"type": "boolean"}
+      }
+    },
+    "git": {
+      "type": "object",
+      "required": [
+        "readRegisteredRemotes", "fetchRegisteredRepositories", "cloneRegisteredRepositories",
+        "createLocalTaskBranches", "createLocalTaskWorktrees", "commitLocalTaskBranches",
+        "pushBeforeReviewApproval", "requireApprovalBeforeIntegration", "defaultIntegrationMode",
+        "deleteRemoteTaskBranchAfterIntegration", "allowForceOperations"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "readRegisteredRemotes": {"type": "boolean"},
+        "fetchRegisteredRepositories": {"type": "boolean"},
+        "cloneRegisteredRepositories": {"type": "boolean"},
+        "createLocalTaskBranches": {"type": "boolean"},
+        "createLocalTaskWorktrees": {"type": "boolean"},
+        "commitLocalTaskBranches": {"type": "boolean"},
+        "pushBeforeReviewApproval": {"const": false},
+        "requireApprovalBeforeIntegration": {"const": true},
+        "defaultIntegrationMode": {"enum": ["pull_request", "direct_merge"]},
+        "deleteRemoteTaskBranchAfterIntegration": {"type": "boolean"},
+        "allowForceOperations": {"const": false}
+      }
+    },
+    "skills": {
+      "type": "object",
+      "required": [
+        "canonicalProjectId", "localRootId", "autoCreateDraftsFromExplicitRequests",
+        "autoInstallActiveRevisions", "allowImplicitInvocation",
+        "requireApprovalBeforeActivation", "allowReviewedScripts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "canonicalProjectId": {"const": "skill-library"},
+        "localRootId": {"const": "local-skills"},
+        "autoCreateDraftsFromExplicitRequests": {"type": "boolean"},
+        "autoInstallActiveRevisions": {"type": "boolean"},
+        "allowImplicitInvocation": {"type": "boolean"},
+        "requireApprovalBeforeActivation": {"const": true},
+        "allowReviewedScripts": {"type": "boolean"}
+      }
+    }
+  },
+  "$defs": {
+    "rootId": {"type": "string", "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"}
+  }
+}
