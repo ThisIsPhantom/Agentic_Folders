@@ -11,6 +11,8 @@ import re
 import stat
 import tempfile
 
+from . import windows_security
+
 
 _REPARSE_POINT = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
 _NAMESPACE = re.compile(r"^[a-z][a-z0-9-]{0,63}$")
@@ -73,248 +75,16 @@ def _is_link_or_reparse(path: Path, metadata: os.stat_result) -> bool:
     )
 
 
-def _load_windows_security_libraries():
-    if os.name != "nt":
-        raise OSError("Windows security APIs are unavailable")
-    try:
-        import ctypes
-        from ctypes import wintypes
-
-        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-        advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
-    except (AttributeError, ImportError, OSError) as error:
-        raise OSError("Windows security APIs are unavailable") from error
-    return ctypes, wintypes, kernel32, advapi32
-
-
-def _windows_function(library, name: str, argtypes: list[object], restype):
-    try:
-        function = getattr(library, name)
-    except AttributeError as error:
-        raise OSError("required Windows security API is unavailable") from error
-    function.argtypes = argtypes
-    function.restype = restype
-    return function
-
-
-def _windows_sid_to_string(sid) -> str:
-    ctypes, wintypes, kernel32, advapi32 = _load_windows_security_libraries()
-    convert_sid = _windows_function(
-        advapi32,
-        "ConvertSidToStringSidW",
-        [ctypes.c_void_p, ctypes.POINTER(wintypes.LPWSTR)],
-        wintypes.BOOL,
-    )
-    local_free = _windows_function(
-        kernel32,
-        "LocalFree",
-        [ctypes.c_void_p],
-        ctypes.c_void_p,
-    )
-    sid_text = wintypes.LPWSTR()
-    if not sid or not convert_sid(sid, ctypes.byref(sid_text)):
-        raise ctypes.WinError(ctypes.get_last_error())
-    try:
-        value = sid_text.value
-        if not value:
-            raise OSError("Windows user SID is empty")
-        return value
-    finally:
-        local_free(ctypes.cast(sid_text, ctypes.c_void_p))
-
-
 def _windows_current_user_sid_string() -> str:
-    ctypes, wintypes, kernel32, advapi32 = _load_windows_security_libraries()
-
-    class _SidAndAttributes(ctypes.Structure):
-        _fields_ = [
-            ("sid", ctypes.c_void_p),
-            ("attributes", wintypes.DWORD),
-        ]
-
-    class _TokenUser(ctypes.Structure):
-        _fields_ = [("user", _SidAndAttributes)]
-
-    get_current_process = _windows_function(
-        kernel32, "GetCurrentProcess", [], wintypes.HANDLE
-    )
-    open_process_token = _windows_function(
-        advapi32,
-        "OpenProcessToken",
-        [wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE)],
-        wintypes.BOOL,
-    )
-    get_token_information = _windows_function(
-        advapi32,
-        "GetTokenInformation",
-        [
-            wintypes.HANDLE,
-            ctypes.c_int,
-            ctypes.c_void_p,
-            wintypes.DWORD,
-            ctypes.POINTER(wintypes.DWORD),
-        ],
-        wintypes.BOOL,
-    )
-    close_handle = _windows_function(
-        kernel32,
-        "CloseHandle",
-        [wintypes.HANDLE],
-        wintypes.BOOL,
-    )
-    token = wintypes.HANDLE()
-    if not open_process_token(get_current_process(), 0x0008, ctypes.byref(token)):
-        raise ctypes.WinError(ctypes.get_last_error())
-    try:
-        required = wintypes.DWORD()
-        ctypes.set_last_error(0)
-        if get_token_information(token, 1, None, 0, ctypes.byref(required)):
-            raise OSError("Windows token size query unexpectedly succeeded")
-        if ctypes.get_last_error() != 122 or required.value == 0:
-            raise ctypes.WinError(ctypes.get_last_error())
-        buffer = ctypes.create_string_buffer(required.value)
-        if not get_token_information(
-            token,
-            1,
-            buffer,
-            required,
-            ctypes.byref(required),
-        ):
-            raise ctypes.WinError(ctypes.get_last_error())
-        token_user = ctypes.cast(buffer, ctypes.POINTER(_TokenUser)).contents
-        return _windows_sid_to_string(token_user.user.sid)
-    finally:
-        close_handle(token)
-
-
-def _windows_path_security_sddl(path: Path) -> str:
-    ctypes, wintypes, kernel32, advapi32 = _load_windows_security_libraries()
-    get_named_security_info = _windows_function(
-        advapi32,
-        "GetNamedSecurityInfoW",
-        [
-            wintypes.LPWSTR,
-            wintypes.DWORD,
-            wintypes.DWORD,
-            ctypes.POINTER(ctypes.c_void_p),
-            ctypes.POINTER(ctypes.c_void_p),
-            ctypes.POINTER(ctypes.c_void_p),
-            ctypes.POINTER(ctypes.c_void_p),
-            ctypes.POINTER(ctypes.c_void_p),
-        ],
-        wintypes.DWORD,
-    )
-    convert_descriptor = _windows_function(
-        advapi32,
-        "ConvertSecurityDescriptorToStringSecurityDescriptorW",
-        [
-            ctypes.c_void_p,
-            wintypes.DWORD,
-            wintypes.DWORD,
-            ctypes.POINTER(wintypes.LPWSTR),
-            ctypes.POINTER(wintypes.DWORD),
-        ],
-        wintypes.BOOL,
-    )
-    local_free = _windows_function(
-        kernel32,
-        "LocalFree",
-        [ctypes.c_void_p],
-        ctypes.c_void_p,
-    )
-    owner_sid = ctypes.c_void_p()
-    dacl = ctypes.c_void_p()
-    security_descriptor = ctypes.c_void_p()
-    requested_information = 0x00000001 | 0x00000004
-    status = get_named_security_info(
-        str(path),
-        1,
-        requested_information,
-        ctypes.byref(owner_sid),
-        None,
-        ctypes.byref(dacl),
-        None,
-        ctypes.byref(security_descriptor),
-    )
-    if status != 0:
-        raise ctypes.WinError(status)
-    sddl_text = wintypes.LPWSTR()
-    try:
-        if not owner_sid.value or not dacl.value:
-            raise OSError("Windows security descriptor is incomplete")
-        if not convert_descriptor(
-            security_descriptor,
-            1,
-            requested_information,
-            ctypes.byref(sddl_text),
-            None,
-        ):
-            raise ctypes.WinError(ctypes.get_last_error())
-        value = sddl_text.value
-        if not value:
-            raise OSError("Windows security descriptor is empty")
-        return value
-    finally:
-        if sddl_text:
-            local_free(ctypes.cast(sddl_text, ctypes.c_void_p))
-        if security_descriptor:
-            local_free(security_descriptor)
+    return windows_security.current_user_sid_string()
 
 
 def _windows_path_is_owner_only(path: Path) -> bool:
-    user_sid = _windows_current_user_sid_string()
-    expected = f"O:{user_sid}D:P(A;;FA;;;{user_sid})"
-    return _windows_path_security_sddl(path) == expected
+    return windows_security.path_is_owner_only(path)
 
 
 def _create_windows_owner_only_directory(path: Path) -> None:
-    ctypes, wintypes, kernel32, advapi32 = _load_windows_security_libraries()
-
-    class _SecurityAttributes(ctypes.Structure):
-        _fields_ = [
-            ("length", wintypes.DWORD),
-            ("security_descriptor", ctypes.c_void_p),
-            ("inherit_handle", wintypes.BOOL),
-        ]
-
-    convert_descriptor = _windows_function(
-        advapi32,
-        "ConvertStringSecurityDescriptorToSecurityDescriptorW",
-        [
-            wintypes.LPCWSTR,
-            wintypes.DWORD,
-            ctypes.POINTER(ctypes.c_void_p),
-            ctypes.POINTER(wintypes.DWORD),
-        ],
-        wintypes.BOOL,
-    )
-    create_directory = _windows_function(
-        kernel32,
-        "CreateDirectoryW",
-        [wintypes.LPCWSTR, ctypes.POINTER(_SecurityAttributes)],
-        wintypes.BOOL,
-    )
-    local_free = _windows_function(
-        kernel32,
-        "LocalFree",
-        [ctypes.c_void_p],
-        ctypes.c_void_p,
-    )
-    user_sid = _windows_current_user_sid_string()
-    descriptor = ctypes.c_void_p()
-    sddl = f"O:{user_sid}D:P(A;;FA;;;{user_sid})"
-    if not convert_descriptor(sddl, 1, ctypes.byref(descriptor), None):
-        raise ctypes.WinError(ctypes.get_last_error())
-    try:
-        attributes = _SecurityAttributes(
-            ctypes.sizeof(_SecurityAttributes),
-            descriptor,
-            False,
-        )
-        if not create_directory(str(path), ctypes.byref(attributes)):
-            raise ctypes.WinError(ctypes.get_last_error())
-    finally:
-        local_free(descriptor)
+    windows_security.create_owner_only_directory(path)
 
 
 def _user_namespace() -> str:
@@ -411,7 +181,7 @@ def _validate_lock_file(path: Path, descriptor: int) -> None:
         raise LockSecurityError("machine-local lock file is unsafe")
     if os.name == "nt":
         try:
-            owner_only = _windows_path_is_owner_only(path)
+            owner_only = windows_security.descriptor_is_owner_only(descriptor)
         except OSError as error:
             raise LockSecurityError("machine-local lock file is unsafe") from error
         if not owner_only:
@@ -419,99 +189,7 @@ def _validate_lock_file(path: Path, descriptor: int) -> None:
 
 
 def _windows_open_lock_file(path: Path, *, create_new: bool) -> int:
-    ctypes, wintypes, kernel32, advapi32 = _load_windows_security_libraries()
-    try:
-        import msvcrt
-    except ImportError as error:
-        raise OSError("Windows CRT handle conversion is unavailable") from error
-
-    class _SecurityAttributes(ctypes.Structure):
-        _fields_ = [
-            ("length", wintypes.DWORD),
-            ("security_descriptor", ctypes.c_void_p),
-            ("inherit_handle", wintypes.BOOL),
-        ]
-
-    create_file = _windows_function(
-        kernel32,
-        "CreateFileW",
-        [
-            wintypes.LPCWSTR,
-            wintypes.DWORD,
-            wintypes.DWORD,
-            ctypes.POINTER(_SecurityAttributes),
-            wintypes.DWORD,
-            wintypes.DWORD,
-            wintypes.HANDLE,
-        ],
-        wintypes.HANDLE,
-    )
-    convert_descriptor = _windows_function(
-        advapi32,
-        "ConvertStringSecurityDescriptorToSecurityDescriptorW",
-        [
-            wintypes.LPCWSTR,
-            wintypes.DWORD,
-            ctypes.POINTER(ctypes.c_void_p),
-            ctypes.POINTER(wintypes.DWORD),
-        ],
-        wintypes.BOOL,
-    )
-    local_free = _windows_function(
-        kernel32,
-        "LocalFree",
-        [ctypes.c_void_p],
-        ctypes.c_void_p,
-    )
-    close_handle = _windows_function(
-        kernel32,
-        "CloseHandle",
-        [wintypes.HANDLE],
-        wintypes.BOOL,
-    )
-    security_descriptor = ctypes.c_void_p()
-    attributes_pointer = None
-    attributes = None
-    if create_new:
-        user_sid = _windows_current_user_sid_string()
-        sddl = f"O:{user_sid}D:P(A;;FA;;;{user_sid})"
-        if not convert_descriptor(
-            sddl,
-            1,
-            ctypes.byref(security_descriptor),
-            None,
-        ):
-            raise ctypes.WinError(ctypes.get_last_error())
-        attributes = _SecurityAttributes(
-            ctypes.sizeof(_SecurityAttributes),
-            security_descriptor,
-            False,
-        )
-        attributes_pointer = ctypes.byref(attributes)
-    try:
-        handle = create_file(
-            str(path),
-            0x80000000 | 0x40000000,
-            0x00000001 | 0x00000002,
-            attributes_pointer,
-            1 if create_new else 3,
-            0x00000080 | 0x00200000,
-            None,
-        )
-        invalid_handle = ctypes.c_void_p(-1).value
-        if handle in {None, invalid_handle}:
-            raise ctypes.WinError(ctypes.get_last_error())
-        try:
-            return msvcrt.open_osfhandle(
-                int(handle),
-                os.O_RDWR | getattr(os, "O_BINARY", 0),
-            )
-        except BaseException:
-            close_handle(handle)
-            raise
-    finally:
-        if security_descriptor:
-            local_free(security_descriptor)
+    return windows_security.open_owner_only_file(path, create_new=create_new)
 
 
 def _open_lock_file(path: Path) -> int:

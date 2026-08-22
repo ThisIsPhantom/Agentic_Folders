@@ -13,6 +13,7 @@ import unittest
 from unittest.mock import patch
 
 from agentic_folders import projects as projects_module
+from agentic_folders import windows_security
 from agentic_folders.models import IntegrationMode, ProjectKind, ProjectStatus
 from agentic_folders.policy import MachineConfig, parse_machine_data, parse_policy_data
 from agentic_folders.projects import (
@@ -621,21 +622,15 @@ class ProjectCreationApplicationTests(_ProjectCreationFixture):
             "_create_windows_private_cleanup_directory",
             None,
         )
-        verifier = getattr(
-            projects_module,
-            "_windows_cleanup_directory_is_owner_only",
-            None,
-        )
 
         self.assertIsNotNone(native_helper)
-        self.assertIsNotNone(verifier)
         native_helper(cleanup_root)
 
         self.assertTrue(cleanup_root.is_dir())
-        self.assertTrue(verifier(cleanup_root))
+        self.assertTrue(windows_security.path_is_owner_only(cleanup_root))
         inherited_directory = self.base / "windows-inherited-cleanup"
         inherited_directory.mkdir()
-        self.assertFalse(verifier(inherited_directory))
+        self.assertFalse(windows_security.path_is_owner_only(inherited_directory))
 
     @unittest.skipUnless(os.name == "posix", "POSIX private cleanup mode test")
     def test_posix_cleanup_directory_has_exact_owner_only_mode(self) -> None:
