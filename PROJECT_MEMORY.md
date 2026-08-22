@@ -2,7 +2,7 @@
 
 ## Last Verified
 
-2026-08-22 - The complete Agentic Folders V2 candidate plus the Windows DACL and path-alias portability fixes was verified on Windows with Python 3.12.10 and Git 2.54.0. The normal-host full suite ran 516 tests: 493 executed and passed, with 23 precisely classified platform or filesystem-capability skips; `python -m validator`, `compileall`, diff checks, and focused private-data/security scans passed. PR #1 contains the DACL correction but not the later path-alias correction; the path-alias commits remain local at `AWAITING_APPROVAL`, with no deployment, release, or integration performed.
+2026-08-22 - The complete Agentic Folders V2 candidate plus the Windows DACL and path-alias portability fixes was verified on Windows with Python 3.12.10 and Git 2.54.0. The normal-host full suite ran 517 tests: 494 executed and passed, with 23 precisely classified platform or filesystem-capability skips; `python -m validator`, `compileall`, diff checks, and focused private-data/security scans passed. PR #1 contains the DACL correction but not the later path-alias correction; the path-alias commits remain local at `AWAITING_APPROVAL`, with no deployment, release, or integration performed.
 
 ## Project Overview
 
@@ -45,9 +45,9 @@ Agentic Folders is a provider-neutral reference kit for a selective, file-backed
 
 ## Commands and Verification
 
-- Full release suite: `python -m unittest discover -s tests -v` ran 516 tests in 134.653 seconds; 493 executed and passed, 23 skipped, and none failed under normal host filesystem rights.
+- Full release suite: `python -m unittest discover -s tests -v` ran 517 tests in 140.977 seconds; 494 executed and passed, 23 skipped, and none failed under normal host filesystem rights.
 - The 23 skips are exact capability/platform cases: 17 Windows file/directory-link fixtures denied with WinError 1314, four POSIX-only permission-mode/ownership checks, one backslash-filename fixture unavailable on Windows, and one case-distinct filename fixture unavailable on this filesystem. Git was available; no Git suite was skipped.
-- The complete Task-State and Project-Creation regression group ran 86 tests: 81 executed and passed, with four Windows link-privilege skips and one POSIX cleanup-mode skip. Explicit `GetLongPathNameW` to `GetShortPathNameW` alias directions, canonical Planner expectations, mixed-alias Plan+Apply, suffix-junction rejection, direct and parent-junction rejection, and canonical Task-State read/write paths ran and passed.
+- The complete Task-State and Project-Creation regression group ran 87 tests: 82 executed and passed, with four Windows link-privilege skips and one POSIX cleanup-mode skip. Explicit `GetLongPathNameW` to `GetShortPathNameW` alias directions, canonical Planner and Application mock expectations, the raw-fixture-path mock scan, mixed-alias Plan+Apply, suffix-junction rejection, direct and parent-junction rejection, and canonical Task-State read/write paths ran and passed.
 - The focused Windows-security and direct lock-user group ran 217 tests in 11.164 seconds; 204 executed and passed, with 13 capability/platform skips. `tests.test_security_boundaries` now contains 14 tests, including pure fact cases plus real directory, open-file-descriptor, and short/long-path identity smoke tests.
 - Focused evidence passed nested duplicate rejection and redaction, exact force forms and legitimate force substrings, hostile lock namespaces/files and contention, concurrent Registry promotion, skeleton/template parity, optional-source activation binding, research-Draft source enforcement, Policy-gated implicit resolution, and lowercase 64-hex binary SHA-256 enforcement.
 - The Fictional revision fingerprint is `42efce2561021260e9bd67242acb59c2b42bd4c393e643509855ac9bb5b46ace`; the sources digest is `9f15c57f7e239944c876782c4f654b7aa6cff03aaba942e38212667392d01ad0`; the forward-test digest is `9ce92db129dd0e8a77a902cf08c4e063c39ed171e62040f342294ce58480b25a`.
@@ -108,7 +108,7 @@ Agentic Folders is a provider-neutral reference kit for a selective, file-backed
 - **Non-blocking platform debt:** macOS case-alias and case-collision behavior still needs a capable macOS filesystem run; current Windows and CI-oriented logic remains conservative.
 - **Non-blocking Git debt:** real provider squash-result shapes and the full breadth of material approval invalidation remain broader than the local deterministic fixtures.
 - **Non-blocking Skill debt:** semantic-depth and usefulness heuristics remain agent judgment rather than deterministic validation.
-- The local release run used Python 3.12.10 on Windows and ran 516 tests without failures. The unchanged CI contract targets Python 3.11 on Ubuntu and Windows; its capable Unix runner is expected to exercise the locally unavailable symbolic-link and POSIX-mode cases.
+- The local release run used Python 3.12.10 on Windows and ran 517 tests without failures. The unchanged CI contract targets Python 3.11 on Ubuntu and Windows; its capable Unix runner is expected to exercise the locally unavailable symbolic-link and POSIX-mode cases.
 - V2 plus the Windows portability correction is verified only as a local release candidate. Updating the existing PR branch, integration, publication, deployment, release, Remote branch deletion, and worktree cleanup still require separate approval and verification.
 
 ## Recent Material Changes
@@ -119,4 +119,4 @@ Agentic Folders is a provider-neutral reference kit for a selective, file-backed
 - 2026-08-22: Hardened the read-only validator and completed local release-candidate verification with 463 passing tests, 19 capability/platform skips, and a passing repository validator.
 - 2026-08-22: Completed the final fix wave: strict shared JSON decoding, secure Skill/Registry locks, exact force guards, skeleton parity, optional source evidence, Policy-gated implicit resolution, 64-hex binary hashes, safe issue labels, and corrected public contracts; the normal-host suite passed 500 tests with 21 classified skips.
 - 2026-08-22: Replaced representation-brittle Windows SDDL equality with shared handle-based owner/DACL/ACL/ACE verification; the normal-host suite ran 506 tests without failures and retained the same 21 classified skips.
-- 2026-08-22: Added guarded long-name/8.3 Root identity fallback without accepting external reparse aliases; canonical Planner, mixed-alias Plan+Apply, Task-State, and suffix-junction regressions passed and the normal-host suite ran 516 tests without failures.
+- 2026-08-22: Added guarded long-name/8.3 Root identity fallback without accepting external reparse aliases; canonical Planner/Application mocks, mixed-alias Plan+Apply, Task-State, and suffix-junction regressions passed and the normal-host suite ran 517 tests without failures.

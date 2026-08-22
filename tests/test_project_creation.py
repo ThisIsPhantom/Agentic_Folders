@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import stat
 import subprocess
 import tempfile
@@ -453,6 +454,9 @@ class _ProjectCreationFixture(unittest.TestCase):
     def windows_path_aliases(self, path: Path) -> tuple[Path, Path]:
         return PathContainmentTests.windows_path_aliases(self, path)
 
+    def canonical_existing_path(self, path: Path) -> Path:
+        return path.resolve(strict=True)
+
     def non_code_request(self, **changes: object) -> ProjectCreationRequest:
         request = ProjectCreationRequest(
             id="new-notes",
@@ -756,6 +760,30 @@ class ProjectCreationApplicationTests(_ProjectCreationFixture):
             registry_path=self.registry_path,
         )
 
+    def test_path_mocks_never_compare_against_raw_fixture_roots(self) -> None:
+        source = Path(__file__).read_text(encoding="utf-8")
+        application_source = source.split(
+            "class ProjectCreationApplicationTests",
+            1,
+        )[1].split('if __name__ == "__main__"', 1)[0]
+        fixture_root = (
+            r"self\.(?:registry_path|sync_root|clone_root|task_root|"
+            r"runtime_root|skill_root)"
+        )
+        path_argument = (
+            r"(?:Path\(\s*(?:source|destination)\s*\)|"
+            r"(?:source|destination)_path)"
+        )
+        forbidden = (
+            rf"{path_argument}\s*(?:==|!=)\s*{fixture_root}",
+            rf"{fixture_root}\s*(?:==|!=)\s*{path_argument}",
+            rf"replace_destinations\s*,\s*\[\s*{fixture_root}\s*\]",
+        )
+
+        for pattern in forbidden:
+            with self.subTest(pattern=pattern):
+                self.assertIsNone(re.search(pattern, application_source))
+
     @unittest.skipUnless(os.name == "nt", "Windows mixed-alias project apply")
     def test_plan_and_apply_accept_long_root_with_short_registry_path(self) -> None:
         long_sync_root, short_sync_root = self.windows_path_aliases(
@@ -908,7 +936,10 @@ class ProjectCreationApplicationTests(_ProjectCreationFixture):
         self.assertEqual(validated_stages[2].name, "payload")
         self.assertTrue(validated_stages[2].parent.name.endswith(".cleanup"))
         self.assertEqual(validated_stages[0].parent, plan.control_path.parent)
-        self.assertEqual(replace_destinations, [self.registry_path])
+        self.assertEqual(
+            replace_destinations,
+            [self.canonical_existing_path(self.registry_path)],
+        )
         self.assertFalse(
             tuple(
                 plan.control_path.parent.glob(
@@ -1033,16 +1064,17 @@ class ProjectCreationApplicationTests(_ProjectCreationFixture):
     def test_registry_replace_is_the_only_routable_activation_point(self) -> None:
         plan = self.non_code_plan()
         real_replace = os.replace
+        canonical_registry_path = self.canonical_existing_path(self.registry_path)
         observations: list[str] = []
 
         def observe_replace(source, destination):
             destination_path = Path(destination)
-            if destination_path == self.registry_path:
+            if destination_path == canonical_registry_path:
                 self.assertTrue(plan.control_path.is_dir())
                 self.assertIsNone(resolve_exact(load_registry(self.registry_path), "new-notes"))
                 observations.append("prepared-unregistered")
             real_replace(source, destination)
-            if destination_path == self.registry_path:
+            if destination_path == canonical_registry_path:
                 self.assertEqual(
                     resolve_exact(load_registry(self.registry_path), "new-notes").id,
                     "new-notes",
@@ -1176,9 +1208,10 @@ class ProjectCreationApplicationTests(_ProjectCreationFixture):
     def test_registry_replace_failure_preserves_final_unregistered_directory(self) -> None:
         plan = self.non_code_plan()
         real_replace = os.replace
+        canonical_registry_path = self.canonical_existing_path(self.registry_path)
 
         def fail_registry_replace(source, destination):
-            if Path(destination) == self.registry_path:
+            if Path(destination) == canonical_registry_path:
                 raise OSError("injected Registry replace failure")
             return real_replace(source, destination)
 
