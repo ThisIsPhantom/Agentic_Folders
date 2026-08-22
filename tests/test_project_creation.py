@@ -51,11 +51,55 @@ class PathContainmentTests(unittest.TestCase):
             check=False,
         )
         if command.returncode != 0:
-            detail = command.stderr.strip() or command.stdout.strip() or "no output"
             self.skipTest(
                 f"directory-junction fixture unavailable "
-                f"(exit {command.returncode}): {detail}"
+                f"(exit {command.returncode})"
             )
+
+    def windows_path_aliases(self, path: Path) -> tuple[Path, Path]:
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            kernel32 = ctypes.WinDLL(
+                "kernel32",
+                use_last_error=True,
+            )
+            get_long_path = kernel32.GetLongPathNameW
+            get_long_path.argtypes = [
+                wintypes.LPCWSTR,
+                wintypes.LPWSTR,
+                wintypes.DWORD,
+            ]
+            get_long_path.restype = wintypes.DWORD
+            get_short_path = kernel32.GetShortPathNameW
+            get_short_path.argtypes = [
+                wintypes.LPCWSTR,
+                wintypes.LPWSTR,
+                wintypes.DWORD,
+            ]
+            get_short_path.restype = wintypes.DWORD
+        except (AttributeError, ImportError, OSError):
+            self.skipTest("Windows path-alias APIs unavailable")
+
+        long_buffer = ctypes.create_unicode_buffer(32768)
+        long_result = get_long_path(str(path), long_buffer, len(long_buffer))
+        if long_result == 0 or long_result >= len(long_buffer):
+            self.skipTest("Windows long-path form unavailable")
+        long_path = Path(long_buffer.value)
+
+        short_buffer = ctypes.create_unicode_buffer(32768)
+        short_result = get_short_path(
+            str(long_path),
+            short_buffer,
+            len(short_buffer),
+        )
+        if short_result == 0 or short_result >= len(short_buffer):
+            self.skipTest("Windows short-path alias unavailable")
+        short_path = Path(short_buffer.value)
+        if os.path.normcase(str(short_path)) == os.path.normcase(str(long_path)):
+            self.skipTest("Windows short-path alias unavailable")
+        return long_path, short_path
 
     def test_returns_an_ordinary_contained_real_path(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -95,8 +139,8 @@ class PathContainmentTests(unittest.TestCase):
             link = root / "linked"
             try:
                 os.symlink(outside, link, target_is_directory=True)
-            except OSError as error:
-                self.skipTest(f"directory-link fixture unavailable: {error}")
+            except OSError:
+                self.skipTest("directory-link fixture unavailable")
 
             with self.assertRaises(ValueError):
                 resolve_contained_path(root, link / "project")
@@ -110,8 +154,8 @@ class PathContainmentTests(unittest.TestCase):
             link = root / "linked"
             try:
                 os.symlink(destination, link, target_is_directory=True)
-            except OSError as error:
-                self.skipTest(f"directory-link fixture unavailable: {error}")
+            except OSError:
+                self.skipTest("directory-link fixture unavailable")
 
             self.assertEqual(
                 resolve_contained_path(root, link / "project"),
@@ -155,6 +199,148 @@ class PathContainmentTests(unittest.TestCase):
                 resolve_contained_path(root, junction / "project"),
                 destination.resolve() / "project",
             )
+
+    @unittest.skipUnless(os.name == "nt", "Windows short-path containment test")
+    def test_long_root_accepts_short_candidate_and_returns_canonical_result(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "approved containment root"
+            root.mkdir()
+            long_root, short_root = self.windows_path_aliases(root)
+            suffix = Path("tasks") / "pending-task" / "state.json"
+
+            result = resolve_contained_path(long_root, short_root / suffix)
+            expected = long_root.resolve(strict=True) / suffix
+
+            self.assertTrue(
+                os.path.normcase(str(result))
+                == os.path.normcase(str(expected))
+            )
+
+    @unittest.skipUnless(os.name == "nt", "Windows short-path containment test")
+    def test_short_root_accepts_long_candidate_and_returns_canonical_result(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            long_root = Path(temporary) / "approved containment root"
+            long_root.mkdir()
+            long_root, short_root = self.windows_path_aliases(long_root)
+            suffix = Path("projects") / "pending-project" / "CONTEXT.md"
+
+            result = resolve_contained_path(short_root, long_root / suffix)
+            expected = short_root.resolve(strict=True) / suffix
+
+            self.assertTrue(
+                os.path.normcase(str(result))
+                == os.path.normcase(str(expected))
+            )
+
+    @unittest.skipUnless(os.name == "nt", "Windows alias suffix rejection")
+    def test_short_root_alias_rejects_suffix_junction_outside_root(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            root = base / "approved containment root"
+            outside = base / "outside"
+            root.mkdir()
+            outside.mkdir()
+            long_root, short_root = self.windows_path_aliases(root)
+            self.create_windows_junction(long_root / "escape", outside)
+
+            with self.assertRaisesRegex(
+                ValueError,
+                "^candidate path is outside the containment root$",
+            ):
+                resolve_contained_path(
+                    long_root,
+                    short_root / "escape" / "pending",
+                )
+
+    @unittest.skipUnless(os.name == "nt", "Windows junction alias rejection")
+    def test_external_junction_alias_to_root_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            root = base / "approved containment root"
+            external = base / "external route"
+            root.mkdir()
+            external.mkdir()
+            alias = external / "root-alias"
+            self.create_windows_junction(alias, root)
+
+            with self.assertRaisesRegex(
+                ValueError,
+                "^path root or candidate is invalid$",
+            ) as caught:
+                resolve_contained_path(root, alias / "pending")
+            self.assertIsNone(caught.exception.__cause__)
+
+    @unittest.skipUnless(os.name == "nt", "Windows symlink alias rejection")
+    def test_external_symlink_alias_to_root_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            root = base / "approved containment root"
+            external = base / "external route"
+            root.mkdir()
+            external.mkdir()
+            alias = external / "root-alias"
+            try:
+                os.symlink(root, alias, target_is_directory=True)
+            except OSError:
+                self.skipTest("directory-link fixture unavailable")
+
+            with self.assertRaisesRegex(
+                ValueError,
+                "^path root or candidate is invalid$",
+            ) as caught:
+                resolve_contained_path(root, alias / "pending")
+            self.assertIsNone(caught.exception.__cause__)
+
+    @unittest.skipUnless(os.name == "nt", "Windows parent-junction rejection")
+    def test_external_parent_junction_route_to_root_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            container = base / "approved container"
+            root = container / "approved containment root"
+            external = base / "external route"
+            root.mkdir(parents=True)
+            external.mkdir()
+            alias_parent = external / "container-alias"
+            self.create_windows_junction(alias_parent, container)
+
+            with self.assertRaisesRegex(
+                ValueError,
+                "^path root or candidate is invalid$",
+            ) as caught:
+                resolve_contained_path(
+                    root,
+                    alias_parent / root.name / "pending",
+                )
+            self.assertIsNone(caught.exception.__cause__)
+
+    @unittest.skipUnless(os.name == "nt", "Windows parent-symlink rejection")
+    def test_external_parent_symlink_route_to_root_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            container = base / "approved container"
+            root = container / "approved containment root"
+            external = base / "external route"
+            root.mkdir(parents=True)
+            external.mkdir()
+            alias_parent = external / "container-alias"
+            try:
+                os.symlink(container, alias_parent, target_is_directory=True)
+            except OSError:
+                self.skipTest("directory-link fixture unavailable")
+
+            with self.assertRaisesRegex(
+                ValueError,
+                "^path root or candidate is invalid$",
+            ) as caught:
+                resolve_contained_path(
+                    root,
+                    alias_parent / root.name / "pending",
+                )
+            self.assertIsNone(caught.exception.__cause__)
 
 
 def _registry_data() -> dict[str, object]:
@@ -263,6 +449,9 @@ class _ProjectCreationFixture(unittest.TestCase):
 
     def tearDown(self) -> None:
         self.temporary.cleanup()
+
+    def windows_path_aliases(self, path: Path) -> tuple[Path, Path]:
+        return PathContainmentTests.windows_path_aliases(self, path)
 
     def non_code_request(self, **changes: object) -> ProjectCreationRequest:
         request = ProjectCreationRequest(
@@ -438,7 +627,10 @@ class ProjectCreationPlanningTests(_ProjectCreationFixture):
             registry_path=self.registry_path,
         )
 
-        self.assertEqual(plan.control_path, self.sync_root / "projects" / "new-notes")
+        self.assertEqual(
+            plan.control_path,
+            self.sync_root.resolve(strict=True) / "projects" / "new-notes",
+        )
         self.assertIsNone(plan.local_code_path)
         self.assertEqual(plan.project_record.status, ProjectStatus.ACTIVE)
         self.assertEqual(plan.project_record.synced_path, "projects/new-notes")
@@ -464,9 +656,15 @@ class ProjectCreationPlanningTests(_ProjectCreationFixture):
 
         self.assertEqual(
             plan.control_path,
-            self.sync_root / "project-registry" / "projects" / "local-tool",
+            self.sync_root.resolve(strict=True)
+            / "project-registry"
+            / "projects"
+            / "local-tool",
         )
-        self.assertEqual(plan.local_code_path, self.clone_root / "local-tool")
+        self.assertEqual(
+            plan.local_code_path,
+            self.clone_root.resolve(strict=True) / "local-tool",
+        )
         self.assertEqual(plan.project_record.status, ProjectStatus.LOCAL_ONLY)
         self.assertIsNone(plan.project_record.repository)
         self.assertEqual(
@@ -556,6 +754,38 @@ class ProjectCreationApplicationTests(_ProjectCreationFixture):
             policy=self.policy,
             machine_config=self.machine,
             registry_path=self.registry_path,
+        )
+
+    @unittest.skipUnless(os.name == "nt", "Windows mixed-alias project apply")
+    def test_plan_and_apply_accept_long_root_with_short_registry_path(self) -> None:
+        long_sync_root, short_sync_root = self.windows_path_aliases(
+            self.sync_root
+        )
+        mixed_roots = dict(self.machine.roots)
+        mixed_roots["sync-projects"] = long_sync_root
+        mixed_machine = MachineConfig(MappingProxyType(mixed_roots))
+        short_registry_path = short_sync_root / "workspaces.json"
+
+        plan = plan_project_creation(
+            self.non_code_request(),
+            registry=self.registry,
+            policy=self.policy,
+            machine_config=mixed_machine,
+            registry_path=short_registry_path,
+        )
+        result = apply_project_creation(plan, short_registry_path)
+        expected = (
+            long_sync_root.resolve(strict=True) / "projects" / "new-notes"
+        )
+
+        self.assertTrue(plan.control_path == expected)
+        self.assertEqual(
+            (result.status, result.code),
+            ("completed", "PROJECT_CREATED"),
+        )
+        self.assertTrue(expected.is_dir())
+        self.assertIsNotNone(
+            resolve_exact(load_registry(short_registry_path), "new-notes")
         )
 
     @unittest.skipUnless(os.name == "nt", "Windows private cleanup test")

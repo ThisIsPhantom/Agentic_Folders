@@ -2,7 +2,7 @@
 
 ## Last Verified
 
-2026-08-22 - The complete Agentic Folders V2 candidate plus the Windows DACL portability fix was verified on Windows with Python 3.12.10 and Git 2.54.0. The normal-host full suite ran 506 tests: 485 executed and passed, with 21 precisely classified platform or filesystem-capability skips; `python -m validator`, `compileall`, `py_compile`, diff checks, and focused private-data/security scans passed. PR #1 still points to the pre-fix candidate after its Ubuntu job passed and its Windows job exposed the descriptor-serialization issue; the corrective commit remains local at `AWAITING_APPROVAL`, with no deployment, release, or integration performed.
+2026-08-22 - The complete Agentic Folders V2 candidate plus the Windows DACL and path-alias portability fixes was verified on Windows with Python 3.12.10 and Git 2.54.0. The normal-host full suite ran 516 tests: 493 executed and passed, with 23 precisely classified platform or filesystem-capability skips; `python -m validator`, `compileall`, diff checks, and focused private-data/security scans passed. PR #1 contains the DACL correction but not the later path-alias correction; the path-alias commits remain local at `AWAITING_APPROVAL`, with no deployment, release, or integration performed.
 
 ## Project Overview
 
@@ -14,6 +14,7 @@ Agentic Folders is a provider-neutral reference kit for a selective, file-backed
 - Registry V1 remains readable and usable without migration. Registry V2 adds exact code/non-code contracts, deterministic lookup, limited project relations, lifecycle status, Default Branch, and integration mode.
 - `agentic_folders` implements strict duplicate-rejecting JSON boundaries, contained project creation, task/review state, read-only Git evidence, exact typed non-force plans, secure machine-local locks, and revisioned Skill operations with Python standard-library tooling.
 - Windows owner-only lock and cleanup descriptors are created centrally and verified from opened handles as structured owner, DACL, ACL, and ACE facts; harmless auto-inheritance control markers do not affect identity, while every additional or unknown ACE fails closed.
+- Windows containment accepts long-name and 8.3 spellings only when an existing plain alias prefix proves the same Root identity and its divergent route contains no reparse point. Results remain canonical resolved paths; external junction/symlink routes still fail closed.
 - `IMPLEMENT_WITH_AI.md` owns installation, migration, and bootstrap. `OPERATE_WITH_AI.md` owns daily scope, work, verification, approval, integration, and cleanup.
 - Machine configuration has exactly five Root IDs: `sync-projects`, `local-clones`, `local-tasks`, `local-runtime`, and `local-skills`. Every local Root is explicit, mutually distinct, and outside synchronized roots.
 - The V2 Registry example and Fictional Workspace Registry are semantically equal and contain exactly six projects: two registered code projects, two ordinary non-code projects, one `local-only` code project, and the single synchronized `skill-library` system project.
@@ -32,7 +33,7 @@ Agentic Folders is a provider-neutral reference kit for a selective, file-backed
 - `agentic_folders/locks.py`: per-user owner-only persistent machine-local advisory locks with POSIX owner/mode checks and protected Windows owner DACLs.
 - `agentic_folders/registry.py`: strict V1/V2 runtime, deterministic resolution, limited relations, and additive migration/promotion safeguards.
 - `agentic_folders/policy.py`: inactive-by-default Workspace Policy and exact five-Root machine mapping.
-- `agentic_folders/projects.py`: component-aware containment, collision checks, staged skeleton validation, exclusive unroutable final-directory reservation/population, atomic Registry activation, and preservation-first recovery.
+- `agentic_folders/projects.py`: component-aware containment with guarded Windows same-identity alias fallback, collision checks, staged skeleton validation, exclusive unroutable final-directory reservation/population, atomic Registry activation, and preservation-first recovery.
 - `agentic_folders/tasks.py`: deterministic task identity, explicit lifecycle transitions, frozen review/approval evidence, and machine-local state persistence.
 - `agentic_folders/git_preflight.py`: sanitized read-only Git probes, review fingerprints, post-fetch equivalence gates, exact typed parameter allowlists, exact force-option/refspec rejection, remote verification, and guarded cleanup plans.
 - `agentic_folders/skills.py`: exact Skill metadata/frontmatter, content-derived immutable revisions, Draft and activation compare-and-swap, deterministic resolution, and managed local materialization/rollback.
@@ -44,8 +45,9 @@ Agentic Folders is a provider-neutral reference kit for a selective, file-backed
 
 ## Commands and Verification
 
-- Full release suite: `python -m unittest discover -s tests -v` ran 506 tests in 135.677 seconds; 485 executed and passed, 21 skipped, and none failed under normal host filesystem rights.
-- The 21 skips are exact capability/platform cases: 15 Windows file/directory-link fixtures denied with WinError 1314, four POSIX-only permission-mode/ownership checks, one backslash-filename fixture unavailable on Windows, and one case-distinct filename fixture unavailable on this filesystem. Git was available; no Git suite was skipped.
+- Full release suite: `python -m unittest discover -s tests -v` ran 516 tests in 134.653 seconds; 493 executed and passed, 23 skipped, and none failed under normal host filesystem rights.
+- The 23 skips are exact capability/platform cases: 17 Windows file/directory-link fixtures denied with WinError 1314, four POSIX-only permission-mode/ownership checks, one backslash-filename fixture unavailable on Windows, and one case-distinct filename fixture unavailable on this filesystem. Git was available; no Git suite was skipped.
+- The complete Task-State and Project-Creation regression group ran 86 tests: 81 executed and passed, with four Windows link-privilege skips and one POSIX cleanup-mode skip. Explicit `GetLongPathNameW` to `GetShortPathNameW` alias directions, canonical Planner expectations, mixed-alias Plan+Apply, suffix-junction rejection, direct and parent-junction rejection, and canonical Task-State read/write paths ran and passed.
 - The focused Windows-security and direct lock-user group ran 217 tests in 11.164 seconds; 204 executed and passed, with 13 capability/platform skips. `tests.test_security_boundaries` now contains 14 tests, including pure fact cases plus real directory, open-file-descriptor, and short/long-path identity smoke tests.
 - Focused evidence passed nested duplicate rejection and redaction, exact force forms and legitimate force substrings, hostile lock namespaces/files and contention, concurrent Registry promotion, skeleton/template parity, optional-source activation binding, research-Draft source enforcement, Policy-gated implicit resolution, and lowercase 64-hex binary SHA-256 enforcement.
 - The Fictional revision fingerprint is `42efce2561021260e9bd67242acb59c2b42bd4c393e643509855ac9bb5b46ace`; the sources digest is `9f15c57f7e239944c876782c4f654b7aa6cff03aaba942e38212667392d01ad0`; the forward-test digest is `9ce92db129dd0e8a77a902cf08c4e063c39ed171e62040f342294ce58480b25a`.
@@ -65,6 +67,7 @@ Agentic Folders is a provider-neutral reference kit for a selective, file-backed
 - **AF-DEC-009 — 2026-08-22 — Accepted.** Skill mutation and Registry promotion use secure persistent per-user machine-local advisory locks keyed by canonical operation path; Registry promotion holds the lock across final reads, backup, staging, revalidation, replace, and final verification. Rationale: predictable unchecked temporary lock files cannot establish trustworthy cooperative exclusion. Sources: `agentic_folders/locks.py`, `agentic_folders/registry.py`, `agentic_folders/skills.py`.
 - **AF-DEC-010 — 2026-08-22 — Accepted.** `SKILL.md` is the only universally required revision file; research Drafts require source evidence, while an absent ordinary source file binds SHA-256(empty). Rationale: manually authored Skills need not invent sources, but activation must still bind the exact evidence state. Sources: `docs/skill-library.md`, `agentic_folders/skills.py`.
 - **AF-DEC-011 — 2026-08-22 — Accepted.** Windows owner-only security is verified semantically from an opened handle rather than by exact SDDL serialization. Owner and trustee use `EqualSid`; the protected non-NULL DACL must be valid and contain exactly one flag-free `ACCESS_ALLOWED_ACE` with exact `FILE_ALL_ACCESS`; only auto-inheritance request/result control bits are representation-neutral. Rationale: Windows versions may serialize equivalent descriptors differently, while the access-control invariant must remain fail-closed. Sources: `agentic_folders/windows_security.py`, `tests/test_security_boundaries.py`.
+- **AF-DEC-012 — 2026-08-22 — Accepted.** A Windows lexical containment mismatch may fall back only to an existing same-drive alias prefix that is a plain directory, matches the resolved Root by `lstat`/`samestat`, resolves to that exact Root, and has a reparse-free divergent route verified before and after identity resolution. The ordinary component walk then remains authoritative and returns canonical resolved paths. Rationale: 8.3 and long names can denote one Root on Windows Server while external junction/symlink aliases must not become containment capabilities. Sources: `agentic_folders/projects.py`, `tests/test_project_creation.py`, `tests/test_task_lifecycle.py`.
 
 ## Dependencies
 
@@ -86,11 +89,13 @@ Agentic Folders is a provider-neutral reference kit for a selective, file-backed
 - Recursive duplicate JSON keys are rejected consistently in Registry/migration, Policy/machine, project request/snapshots, task review/approval state, CLI defaults/approval, Skill metadata/managed markers, and repository validation without echoing rejected values or absolute paths.
 - Registry promotion is cooperative only on one computer: one concurrent writer succeeds while the other returns a lock/change block; conflict copies and byte changes preserve canonical, candidate, and backup evidence.
 - Windows descriptor diagnostics contain only booleans, counts, ACE type/flags, and mask-match facts; SID strings and private paths are never part of verifier results or test diagnostics.
+- Windows Server may present the same existing Root with long-name and 8.3 spellings. Lexical mismatch alone is therefore insufficient, but filesystem identity alone is also insufficient because an external reparse route can target that Root; both identity and route facts are required.
 
 ## Known Pitfalls
 
 - A restricted Windows sandbox may deny owner-DACL creation or cache writes. Secure locking fails closed; release verification must use normal host rights rather than weakening ownership checks. The current normal-host directory, lock-file descriptor, and available 8.3-alias smoke tests passed.
 - Windows without symbolic-link privilege skips link-only fixtures. Real Windows junction and owner-only DACL tests ran and passed; the skipped symbolic-link cases remain covered on a capable Unix runner.
+- Windows volumes may disable 8.3 aliases. The alias tests skip only when `GetShortPathNameW` cannot produce a distinct spelling; on the current host both directions were available and passed.
 - The public machine template contains placeholders and is not an installed machine configuration. Tests substitute safe absolute roots in memory; an operator must create an explicit non-synchronized machine file.
 - Skill activation is locally atomic and cooperative against the synchronized view on one computer; it is not a distributed compare-and-swap across sync clients. Conflict copies or changed bytes return `SKILL_CHANGED` and preserve revisions.
 - Root `.git` is ignored only when it is the validator's exactly proven ordinary-clone directory or linked-worktree pointer. Generic, nested, mixed-case, linked, reparse, or malformed Git metadata remains invalid.
@@ -103,7 +108,7 @@ Agentic Folders is a provider-neutral reference kit for a selective, file-backed
 - **Non-blocking platform debt:** macOS case-alias and case-collision behavior still needs a capable macOS filesystem run; current Windows and CI-oriented logic remains conservative.
 - **Non-blocking Git debt:** real provider squash-result shapes and the full breadth of material approval invalidation remain broader than the local deterministic fixtures.
 - **Non-blocking Skill debt:** semantic-depth and usefulness heuristics remain agent judgment rather than deterministic validation.
-- The local release run used Python 3.12.10 on Windows and ran 506 tests without failures. The unchanged CI contract targets Python 3.11 on Ubuntu and Windows; its capable Unix runner is expected to exercise the locally unavailable symbolic-link and POSIX-mode cases.
+- The local release run used Python 3.12.10 on Windows and ran 516 tests without failures. The unchanged CI contract targets Python 3.11 on Ubuntu and Windows; its capable Unix runner is expected to exercise the locally unavailable symbolic-link and POSIX-mode cases.
 - V2 plus the Windows portability correction is verified only as a local release candidate. Updating the existing PR branch, integration, publication, deployment, release, Remote branch deletion, and worktree cleanup still require separate approval and verification.
 
 ## Recent Material Changes
@@ -114,3 +119,4 @@ Agentic Folders is a provider-neutral reference kit for a selective, file-backed
 - 2026-08-22: Hardened the read-only validator and completed local release-candidate verification with 463 passing tests, 19 capability/platform skips, and a passing repository validator.
 - 2026-08-22: Completed the final fix wave: strict shared JSON decoding, secure Skill/Registry locks, exact force guards, skeleton parity, optional source evidence, Policy-gated implicit resolution, 64-hex binary hashes, safe issue labels, and corrected public contracts; the normal-host suite passed 500 tests with 21 classified skips.
 - 2026-08-22: Replaced representation-brittle Windows SDDL equality with shared handle-based owner/DACL/ACL/ACE verification; the normal-host suite ran 506 tests without failures and retained the same 21 classified skips.
+- 2026-08-22: Added guarded long-name/8.3 Root identity fallback without accepting external reparse aliases; canonical Planner, mixed-alias Plan+Apply, Task-State, and suffix-junction regressions passed and the normal-host suite ran 516 tests without failures.

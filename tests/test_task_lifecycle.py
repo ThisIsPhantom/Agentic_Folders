@@ -2,6 +2,7 @@ from dataclasses import replace
 from datetime import date, datetime, timezone
 import copy
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -595,6 +596,51 @@ class TaskStatePersistenceTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.temporary.cleanup()
 
+    def windows_path_aliases(self, path: Path) -> tuple[Path, Path]:
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            kernel32 = ctypes.WinDLL(
+                "kernel32",
+                use_last_error=True,
+            )
+            get_long_path = kernel32.GetLongPathNameW
+            get_long_path.argtypes = [
+                wintypes.LPCWSTR,
+                wintypes.LPWSTR,
+                wintypes.DWORD,
+            ]
+            get_long_path.restype = wintypes.DWORD
+            get_short_path = kernel32.GetShortPathNameW
+            get_short_path.argtypes = [
+                wintypes.LPCWSTR,
+                wintypes.LPWSTR,
+                wintypes.DWORD,
+            ]
+            get_short_path.restype = wintypes.DWORD
+        except (AttributeError, ImportError, OSError):
+            self.skipTest("Windows path-alias APIs unavailable")
+
+        long_buffer = ctypes.create_unicode_buffer(32768)
+        long_result = get_long_path(str(path), long_buffer, len(long_buffer))
+        if long_result == 0 or long_result >= len(long_buffer):
+            self.skipTest("Windows long-path form unavailable")
+        long_path = Path(long_buffer.value)
+
+        short_buffer = ctypes.create_unicode_buffer(32768)
+        short_result = get_short_path(
+            str(long_path),
+            short_buffer,
+            len(short_buffer),
+        )
+        if short_result == 0 or short_result >= len(short_buffer):
+            self.skipTest("Windows short-path alias unavailable")
+        short_path = Path(short_buffer.value)
+        if os.path.normcase(str(short_path)) == os.path.normcase(str(long_path)):
+            self.skipTest("Windows short-path alias unavailable")
+        return long_path, short_path
+
     def approved_state(self, **changes: object) -> TaskState:
         review = ReviewEvidence(
             repository="git.example.invalid/example-labs/sample-app",
@@ -662,6 +708,44 @@ class TaskStatePersistenceTests(unittest.TestCase):
         self.assertNotIn(b"\r\n", content)
         self.assertNotIn(b"transcript", content.lower())
         self.assertNotIn(b"reasoning", content.lower())
+
+    @unittest.skipUnless(os.name == "nt", "Windows short-path task state")
+    def test_long_runtime_root_accepts_short_task_state_path(self) -> None:
+        state = self.approved_state()
+        long_root, short_root = self.windows_path_aliases(self.runtime_root)
+        suffix = Path("tasks") / state.task_id / "state.json"
+
+        write_task_state_atomic(
+            short_root / suffix,
+            state,
+            local_runtime_root=long_root,
+        )
+
+        self.assertTrue((long_root / suffix).is_file())
+        self.assertTrue(
+            load_task_state(
+                short_root / suffix,
+                local_runtime_root=long_root,
+            )
+            == state
+        )
+
+    @unittest.skipUnless(os.name == "nt", "Windows short-path task state")
+    def test_short_runtime_root_accepts_long_task_state_path(self) -> None:
+        state = self.approved_state()
+        long_root, short_root = self.windows_path_aliases(self.runtime_root)
+        long_path = long_root / "tasks" / state.task_id / "state.json"
+
+        write_task_state_atomic(
+            long_path,
+            state,
+            local_runtime_root=short_root,
+        )
+
+        self.assertTrue(long_path.is_file())
+        self.assertTrue(
+            load_task_state(long_path, local_runtime_root=short_root) == state
+        )
 
     def test_load_rejects_unknown_secret_chat_and_schema_fields(self) -> None:
         path = self.state_path()

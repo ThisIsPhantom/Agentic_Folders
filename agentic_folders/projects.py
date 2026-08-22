@@ -88,6 +88,93 @@ def _is_link_or_reparse(path: Path, metadata: os.stat_result) -> bool:
     return path.is_symlink() or bool(attributes & _REPARSE_POINT)
 
 
+def _windows_plain_alias_route(root: Path, alias: Path) -> bool:
+    """Return whether alias reaches its identity without a divergent reparse."""
+    root_parts = root.parts
+    alias_parts = alias.parts
+    common_count = 0
+    for root_part, alias_part in zip(root_parts, alias_parts):
+        if os.path.normcase(root_part) != os.path.normcase(alias_part):
+            break
+        common_count += 1
+    if common_count == 0 or not alias_parts:
+        return False
+
+    current = Path(alias_parts[0])
+    witnessed: list[tuple[Path, os.stat_result]] = []
+    for index, component in enumerate(alias_parts[1:], start=1):
+        current /= component
+        if index < common_count:
+            continue
+        try:
+            metadata = current.lstat()
+        except (OSError, RuntimeError, ValueError):
+            return False
+        if _is_link_or_reparse(current, metadata):
+            return False
+        witnessed.append((current, metadata))
+
+    for path, before in witnessed:
+        try:
+            after = path.lstat()
+        except (OSError, RuntimeError, ValueError):
+            return False
+        if _is_link_or_reparse(path, after) or not os.path.samestat(before, after):
+            return False
+    return True
+
+
+def _windows_relative_to_root_alias(
+    root: Path,
+    candidate: Path,
+    resolved_root: Path,
+) -> Path | None:
+    """Return a relative path only for a plain alias of the same root identity."""
+    if os.name != "nt":
+        return None
+    root_drive = os.path.normcase(os.path.splitdrive(str(root))[0])
+    candidate_drive = os.path.normcase(os.path.splitdrive(str(candidate))[0])
+    if not root_drive or root_drive != candidate_drive:
+        return None
+    try:
+        root_metadata = resolved_root.lstat()
+    except (OSError, RuntimeError, ValueError):
+        return None
+
+    for prefix in (candidate, *candidate.parents):
+        try:
+            before = prefix.lstat()
+        except FileNotFoundError:
+            continue
+        except (OSError, RuntimeError, ValueError):
+            return None
+        if (
+            _is_link_or_reparse(prefix, before)
+            or not stat.S_ISDIR(before.st_mode)
+            or not os.path.samestat(before, root_metadata)
+            or not _windows_plain_alias_route(root, prefix)
+        ):
+            continue
+        try:
+            # Recheck the divergent route after resolution so a parent rebind
+            # cannot turn a plain 8.3 alias into an external reparse route.
+            if (
+                prefix.resolve(strict=True) != resolved_root
+                or not _windows_plain_alias_route(root, prefix)
+            ):
+                return None
+            after = prefix.lstat()
+            if (
+                _is_link_or_reparse(prefix, after)
+                or not os.path.samestat(before, after)
+            ):
+                return None
+            return candidate.relative_to(prefix)
+        except (OSError, RuntimeError, ValueError):
+            return None
+    return None
+
+
 def resolve_contained_path(root: Path, candidate: Path) -> Path:
     """Resolve candidate without allowing an unchecked component outside root."""
     lexical_root = Path(os.path.abspath(root))
@@ -95,12 +182,21 @@ def resolve_contained_path(root: Path, candidate: Path) -> Path:
         candidate if candidate.is_absolute() else lexical_root / candidate
     ))
     try:
-        relative = lexical_candidate.relative_to(lexical_root)
-        resolved_root = root.resolve(strict=True)
-    except (OSError, RuntimeError, ValueError) as error:
-        raise ValueError("path root or candidate is invalid") from error
+        resolved_root = lexical_root.resolve(strict=True)
+    except (OSError, RuntimeError, ValueError):
+        raise ValueError("path root or candidate is invalid") from None
     if not resolved_root.is_dir():
         raise ValueError("containment root must be an existing directory")
+    try:
+        relative = lexical_candidate.relative_to(lexical_root)
+    except ValueError:
+        relative = _windows_relative_to_root_alias(
+            lexical_root,
+            lexical_candidate,
+            resolved_root,
+        )
+        if relative is None:
+            raise ValueError("path root or candidate is invalid") from None
 
     current = resolved_root
     components = relative.parts
@@ -111,16 +207,18 @@ def resolve_contained_path(root: Path, candidate: Path) -> Path:
         except FileNotFoundError:
             missing = normalize_relative_path("/".join(components[index:]))
             return current.joinpath(*missing.split("/"))
-        except (OSError, RuntimeError, ValueError) as error:
-            raise ValueError("candidate path cannot be inspected safely") from error
+        except (OSError, RuntimeError, ValueError):
+            raise ValueError("candidate path cannot be inspected safely") from None
 
         try:
             if _is_link_or_reparse(next_path, metadata):
                 resolved_component = next_path.resolve(strict=True)
             else:
                 resolved_component = next_path.resolve(strict=True)
-        except (OSError, RuntimeError, ValueError) as error:
-            raise ValueError("candidate path component cannot be resolved safely") from error
+        except (OSError, RuntimeError, ValueError):
+            raise ValueError(
+                "candidate path component cannot be resolved safely"
+            ) from None
         if not resolved_component.is_relative_to(resolved_root):
             raise ValueError("candidate path is outside the containment root")
         if index < len(components) - 1 and not resolved_component.is_dir():
