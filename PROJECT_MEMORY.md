@@ -2,7 +2,7 @@
 
 ## Last Verified
 
-2026-08-22 - The complete Agentic Folders V2 candidate plus the Windows DACL and path-alias portability fixes was verified on Windows with Python 3.12.10 and Git 2.54.0. The normal-host full suite ran 517 tests: 494 executed and passed, with 23 precisely classified platform or filesystem-capability skips; `python -m validator`, `compileall`, diff checks, and focused private-data/security scans passed. PR #1 contains the DACL correction but not the later path-alias correction; the path-alias commits remain local at `AWAITING_APPROVAL`, with no deployment, release, or integration performed.
+2026-08-24 - The public README was rewritten as the Agentic Folders V2 entry point with a direct product definition, V2 capability summary, daily code/non-code/Skill flows, reliability rationale, storage model, and task-oriented onboarding. The normal-host full suite ran 517 tests: 494 executed and passed, with 23 precisely classified platform or filesystem-capability skips; focused documentation tests, `python -m validator`, diff checks, and private-data scans passed.
 
 ## Project Overview
 
@@ -16,6 +16,7 @@ Agentic Folders is a provider-neutral reference kit for a selective, file-backed
 - Windows owner-only lock and cleanup descriptors are created centrally and verified from opened handles as structured owner, DACL, ACL, and ACE facts; harmless auto-inheritance control markers do not affect identity, while every additional or unknown ACE fails closed.
 - Windows containment accepts long-name and 8.3 spellings only when an existing plain alias prefix proves the same Root identity and its divergent route contains no reparse point. Results remain canonical resolved paths; external junction/symlink routes still fail closed.
 - `IMPLEMENT_WITH_AI.md` owns installation, migration, and bootstrap. `OPERATE_WITH_AI.md` owns daily scope, work, verification, approval, integration, and cleanup.
+- `README.md` is the public V2 entry point and explains what the system is, what V2 adds, how daily work runs, why the boundaries are reliable, and which canonical guide owns each detailed workflow.
 - Machine configuration has exactly five Root IDs: `sync-projects`, `local-clones`, `local-tasks`, `local-runtime`, and `local-skills`. Every local Root is explicit, mutually distinct, and outside synchronized roots.
 - The V2 Registry example and Fictional Workspace Registry are semantically equal and contain exactly six projects: two registered code projects, two ordinary non-code projects, one `local-only` code project, and the single synchronized `skill-library` system project.
 - The Fictional Skill Library has one valid active `source-checking` Skill at immutable revision `20260822-42efce256102`; its tree, source, and forward-test digests match the reviewed artifacts, and no review pointer remains active.
@@ -109,7 +110,7 @@ Agentic Folders is a provider-neutral reference kit for a selective, file-backed
 - **Non-blocking Git debt:** real provider squash-result shapes and the full breadth of material approval invalidation remain broader than the local deterministic fixtures.
 - **Non-blocking Skill debt:** semantic-depth and usefulness heuristics remain agent judgment rather than deterministic validation.
 - The local release run used Python 3.12.10 on Windows and ran 517 tests without failures. The unchanged CI contract targets Python 3.11 on Ubuntu and Windows; its capable Unix runner is expected to exercise the locally unavailable symbolic-link and POSIX-mode cases.
-- V2 plus the Windows portability correction is verified only as a local release candidate. Updating the existing PR branch, integration, publication, deployment, release, Remote branch deletion, and worktree cleanup still require separate approval and verification.
+- Every future Remote update still requires a fresh live identity, basis, diff, check, and authorization review; repository memory is not Remote-write authority.
 
 ## Recent Material Changes
 
@@ -120,3 +121,4 @@ Agentic Folders is a provider-neutral reference kit for a selective, file-backed
 - 2026-08-22: Completed the final fix wave: strict shared JSON decoding, secure Skill/Registry locks, exact force guards, skeleton parity, optional source evidence, Policy-gated implicit resolution, 64-hex binary hashes, safe issue labels, and corrected public contracts; the normal-host suite passed 500 tests with 21 classified skips.
 - 2026-08-22: Replaced representation-brittle Windows SDDL equality with shared handle-based owner/DACL/ACL/ACE verification; the normal-host suite ran 506 tests without failures and retained the same 21 classified skips.
 - 2026-08-22: Added guarded long-name/8.3 Root identity fallback without accepting external reparse aliases; canonical Planner/Application mocks, mixed-alias Plan+Apply, Task-State, and suffix-junction regressions passed and the normal-host suite ran 517 tests without failures.
+- 2026-08-24: Reworked the public README around the V2 daily operating model, safe Git lifecycle, synchronized Skill Library, storage planes, and concrete reliability benefits without changing implementation contracts.

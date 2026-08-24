@@ -48,10 +48,13 @@ class DocumentationTests(unittest.TestCase):
         text = read("README.md")
         self.assertEqual(
             [
-                "Why agentic folders?",
-                "Architecture",
+                "What Agentic Folders is",
+                "What V2 adds",
+                "How daily work runs",
+                "Why the design stays reliable",
+                "Architecture and storage",
                 "Five-minute start",
-                "What the kit creates",
+                "What the kit includes",
                 "Safety boundaries",
                 "Repository map",
                 "Validation",
@@ -65,6 +68,9 @@ class DocumentationTests(unittest.TestCase):
                 self.assertIn(plane, text)
         self.assertIn("```mermaid", text)
         self.assertIn("flowchart", text)
+        self.assertIn("AWAITING_APPROVAL", text)
+        self.assertIn("Registry V1 remains supported", text)
+        self.assertIn("filesystem-native project and work coordinator for Codex", text)
         self.assertNotRegex(text, r"(?im)(?:[A-Z]:[\\/]|/(?:home|Users)/)")
 
     def test_readme_links_every_canonical_guide(self) -> None:
